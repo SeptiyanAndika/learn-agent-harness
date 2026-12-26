@@ -17,7 +17,7 @@ checks every number before you see it.
 
 ## You are here
 
-You are on `lesson-2`: **Lesson 2: The loop and the tools**. See what it adds, before and after, in [docs/lesson-2.md](docs/lesson-2.md).
+You are on `lesson-3`: **Lesson 3: Skills**. See what it adds, before and after, in [docs/lesson-3.md](docs/lesson-3.md).
 
 ## Branches — one per section
 
@@ -29,7 +29,7 @@ Lesson 3. `main` is the finished project (all lessons + all bonuses).
 |---|---|---|
 | `lesson-1` | The app you already have (no AI yet) | [guide](docs/lesson-1.md) |
 | `lesson-2` | The loop and the tools | [guide](docs/lesson-2.md) |
-| `lesson-3` | Skills: teach the harness a job | on that branch |
+| `lesson-3` | Skills: teach the harness a job | [guide](docs/lesson-3.md) |
 | `lesson-4` | Control: permissions, memory, checks | on that branch |
 | `lesson-5` | Connect the harness to the outside | on that branch |
 | `lesson-6` | Embed it in the app | on that branch |
@@ -42,15 +42,17 @@ Lesson 3. `main` is the finished project (all lessons + all bonuses).
 ## Folders
 
 ```
-cmd/risk-monitor/  starts the program: commands and database connection
-internal/alerts/   the SQL rules, and the check for missed cases
-internal/harness/  the loop, permissions and memory; knows nothing about this app
-internal/llm/      the model client (OpenRouter)
-internal/tools/    the tools the agent can use
-internal/api/      the web server and background runs
-db/                test database and data
-web/               the React page
-docs/              before/after guides with screenshots
+cmd/risk-monitor/        starts the program: commands and database connection
+internal/alerts/         the SQL rules, and the check for missed cases
+internal/investigation/  the agent's jobs, its instructions and the checked report
+internal/harness/        the loop, permissions and memory; knows nothing about this app
+internal/llm/            the model client (OpenRouter)
+internal/tools/          the tools the agent can use
+internal/api/            the web server and background runs
+db/                      test database and data
+skills/                  one text file per kind of fraud
+web/                     the React page
+docs/                    before/after guides with screenshots
 ```
 
 Run every command from the top folder.
@@ -93,6 +95,7 @@ Talk to the agent:
 
 ```sh
 go run ./cmd/risk-monitor ask "Which 3 accounts had the most deposits on 2026-12-01?"
+go run ./cmd/risk-monitor scan rapid-deposit        # or rapid-payment, linked-accounts
 ```
 
 ## Validate

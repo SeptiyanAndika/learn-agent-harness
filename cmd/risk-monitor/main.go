@@ -11,9 +11,11 @@ import (
 
 	"risk-monitor/internal/alerts"
 	"risk-monitor/internal/api"
+	"risk-monitor/internal/events"
 	"risk-monitor/internal/harness"
 	"risk-monitor/internal/investigation"
 	"risk-monitor/internal/llm"
+	"risk-monitor/internal/notify"
 	"risk-monitor/internal/sandbox"
 	"risk-monitor/internal/schedule"
 	"risk-monitor/internal/tools"
@@ -58,11 +60,13 @@ func main() {
 		runner := &api.Runner{Investigator: newInvestigator(db), Sessions: sessions}
 		runner.Routes(mux) // the agent sits next to the app
 		if command == "auto" {
+			// One place decides if a person gets a message, for the schedule and for events.
+			teller := &notify.Teller{Path: "told.json", Send: func(f investigation.Finding) {
+				log.Printf("NOTIFY %s %s: %s", f.Subject, f.Verdict, f.Reason) // send to Slack or email here
+			}}
 			s := &schedule.Scheduler{
 				Runner: runner, LastChange: app.LastChange, Missed: app.Missed, MaxPerDay: 100,
-				Notify: func(_ investigation.Scan, f investigation.Finding) {
-					log.Printf("NOTIFY %s %s: %s", f.Subject, f.Verdict, f.Reason) // send to Slack or email here
-				},
+				Notify: func(_ investigation.Scan, f investigation.Finding) { teller.Tell(f) },
 			}
 			every := time.Hour
 			if v := os.Getenv("WAKE_EVERY"); v != "" { // such as 30m or 2h
@@ -75,6 +79,25 @@ func main() {
 			runner.AddWatch, runner.Watches, runner.StopWatch = s.AddWatch, s.Watches, s.StopWatch
 			runner.WakeEvery, runner.MaxPerDay = every, s.MaxPerDay
 			go s.Start(context.Background(), every)
+
+			w := &events.Waker{
+				Busy: app.Busy, Wait: 10 * time.Minute, MaxPerDay: 50,
+				Start: func(ctx context.Context, account string) {
+					report, err := runner.RunEvent(ctx, account)
+					if err != nil {
+						return // RunEvent already logged why
+					}
+					for _, f := range report.Findings {
+						teller.Tell(f)
+					}
+				},
+			}
+			w.Listen(context.Background())
+			runner.RulesFor = func(from, to time.Time) harness.Tool {
+				return tools.RuleTool(alerts.App{DB: db, From: from, To: to})
+			}
+			runner.EventLimits = &api.EventLimits{WaitMin: int(w.Wait / time.Minute), MaxPerDay: w.MaxPerDay}
+			runner.Seen = w.Seen
 		}
 		log.Fatal(api.Serve(mux))
 	case "ask": // a person's own instruction, once
@@ -102,9 +125,13 @@ func main() {
 		out := json.NewEncoder(os.Stdout)
 		out.SetIndent("", "  ")
 		out.Encode(report)
+	case "demo": // sends new payments, so an event can wake the agent
+		if err := demo(context.Background(), db); err != nil {
+			log.Fatal(err)
+		}
 	case "save-prices":
 		log.Fatal(tools.SavePrices(context.Background(), db))
 	default:
-		log.Fatal("usage: go run ./cmd/risk-monitor [auto | scan SCENARIO | ask INSTRUCTION | save-prices]")
+		log.Fatal("usage: go run ./cmd/risk-monitor [auto | scan SCENARIO | ask INSTRUCTION | save-prices | demo]")
 	}
 }

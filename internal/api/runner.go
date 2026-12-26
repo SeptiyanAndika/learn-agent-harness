@@ -32,6 +32,9 @@ type Runner struct {
 	StopWatch    func(id string) bool
 	WakeEvery    time.Duration // Bonus: only for the page
 	MaxPerDay    int
+	Seen         func(account string) bool             // set in auto mode: an account has a new payment
+	RulesFor     func(from, to time.Time) harness.Tool // the saved rules, for another hour
+	EventLimits  *EventLimits                          // only for the page
 
 	mu   sync.Mutex
 	jobs map[string]Job // lost on restart; use a table in production
@@ -96,19 +99,21 @@ func (r *Runner) Run(ctx context.Context, scan investigation.Scan) Job {
 // RunAsk starts a one-off session from a person's instruction. It does not use
 // the per-scenario slots, so many asks can run at once.
 func (r *Runner) RunAsk(ctx context.Context, instruction string) error {
-	ctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
-	defer cancel()
-	inv := r.Investigator
-	var sess *Session
-	if r.Sessions != nil {
-		sess = r.Sessions.begin("ask", Shorten(instruction))
-		inv.OnEvent = func(e harness.Event) { r.Sessions.step(sess, e) }
-	}
-	c := investigation.Case{
+	_, err := r.once(ctx, r.Investigator, investigation.Case{
 		Scan: investigation.Scan{Scenario: "ask", Title: Shorten(instruction)}, Ask: instruction,
 		Tables: investigation.Tables, From: alerts.WindowFrom, To: alerts.WindowTo,
-	}
-	if sess != nil {
+	})
+	return err
+}
+
+// once runs one case in its own session. A question and an event both use it.
+func (r *Runner) once(ctx context.Context, inv investigation.Investigator, c investigation.Case) (*investigation.Report, error) {
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
+	defer cancel()
+	var sess *Session
+	if r.Sessions != nil {
+		sess = r.Sessions.begin(c.Scan.Scenario, c.Scan.Title)
+		inv.OnEvent = func(e harness.Event) { r.Sessions.step(sess, e) }
 		c.Talk = sess.talk
 	}
 	report, err := inv.Investigate(ctx, c)
@@ -116,9 +121,9 @@ func (r *Runner) RunAsk(ctx context.Context, instruction string) error {
 		r.Sessions.finish(sess, report, err)
 	}
 	if err != nil {
-		r.Investigator.Log("ask failed: %v", err)
+		r.Investigator.Log("%s failed: %v", c.Scan.Scenario, err)
 	}
-	return err
+	return report, err
 }
 
 func Shorten(s string) string {
@@ -194,6 +199,7 @@ func (r *Runner) Routes(mux *http.ServeMux) {
 		go r.RunAsk(context.Background(), body.Instruction)
 		writeJSON(w, http.StatusAccepted, map[string]string{"status": "running"})
 	}))
+	mux.HandleFunc("POST /api/events", fromApp(r.event))
 	mux.HandleFunc("POST /api/sessions/{id}/ask", fromApp(r.askSession))
 	mux.HandleFunc("POST /api/sessions/{id}/plan", fromApp(r.planSession))
 	mux.HandleFunc("POST /api/sessions/{id}/answers", fromApp(r.answerSession))

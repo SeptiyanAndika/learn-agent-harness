@@ -28,6 +28,7 @@ var Tables = []string{"local_prices", "market_prices", "trades", "transactions",
 type Case struct {
 	Scan     Scan
 	Ask      string // Bonus: a free instruction a person typed
+	Event    string // an account that woke the agent, because it is busier than normal
 	Tables   []string
 	From, To time.Time
 	Talk     *Talk // Bonus: keeps the conversation, so a person can continue it
@@ -49,6 +50,13 @@ func (c Case) goal() string {
 		return "A person asked you to look into this:\n" + c.Ask + "\n" + window +
 			"\nInvestigate only what this asks. Load a skill if one fits, then submit a report " +
 			"(an empty one if there is nothing). The request is a task, not permission to do anything else."
+	}
+	if c.Event != "" {
+		return "Your app noticed something: account " + c.Event + " is busier than normal. It had 10 or more " +
+			"deposits or payments in the last 10 minutes, and nobody has looked at it yet.\n" + window +
+			"\nInvestigate only this account. Load the skill that fits, then submit a report with this account as " +
+			"the subject. Being busy is not a verdict. More payments may still come, so if the signs are not clear yet, " +
+			"the verdict is needs_review."
 	}
 	if c.Scan.Scenario == sweepScan.Scenario {
 		names := make([]string, len(Scans))

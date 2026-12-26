@@ -16,6 +16,13 @@ export default function Schedule({ schedule, watches, onChange }) {
           : <p>Off. The agent works only when somebody starts it. To wake it by itself, run <code>go run ./cmd/risk-monitor auto</code></p>}
       </div>
       <div className="card">
+        <h2>Events</h2>
+        {schedule.events
+          ? <dl><dt>Wakes up</dt><dd>when an account gets 10 or more deposits or payments in 10 minutes</dd>
+            <dt>Limits</dt><dd>one check per account every {every(schedule.events.waitMin)}, and {schedule.events.maxPerDay} checks a day</dd></dl>
+          : <p>Off. Events work only with <code>go run ./cmd/risk-monitor auto</code></p>}
+      </div>
+      <div className="card">
         <h2>Repeated questions</h2>
         {!watches.length && <p className="dim">None. {schedule.on && <a href={link('ask')}>Ask the agent, and let it repeat</a>}</p>}
         <ul className="plain">

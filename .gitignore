@@ -15,6 +15,7 @@ web/package-lock.json
 /data/
 *.tmp
 memory.json
+told.json
 reports.json
 sessions.json
 /sessions/

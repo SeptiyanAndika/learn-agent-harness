@@ -9,7 +9,10 @@ import (
 
 // App runs the SQL rules that create alerts. There is no AI in this file, in
 // any lesson.
-type App struct{ DB *sql.DB }
+type App struct {
+	DB       *sql.DB
+	From, To time.Time // the hour the rules look at; empty means the hour of the test data
+}
 
 // AlertRule is one check. Its query returns two columns: subject and detail.
 type AlertRule struct {
@@ -81,7 +84,18 @@ func (a App) Alert(ctx context.Context, scenario string) (Alert, error) {
 }
 
 func (a App) Check(ctx context.Context, r AlertRule) ([]Flag, error) {
-	rows, err := a.DB.QueryContext(ctx, r.SQL, WindowFrom, WindowTo)
+	from, to := a.From, a.To
+	if from.IsZero() {
+		from, to = WindowFrom, WindowTo
+	}
+	// PGlite shares one session between all programs. A transaction keeps the
+	// others waiting, so they cannot get between the question and the answer.
+	tx, err := a.DB.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+	rows, err := tx.QueryContext(ctx, r.SQL, from, to)
 	if err != nil {
 		return nil, err
 	}

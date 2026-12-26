@@ -28,7 +28,7 @@ func (r *Runner) setupRoutes(mux *http.ServeMux) {
 		}
 		writeJSON(w, http.StatusOK, map[string]any{
 			"agent":    setup,
-			"schedule": map[string]any{"on": r.AddWatch != nil, "everyMin": int(r.WakeEvery / time.Minute), "maxPerDay": r.MaxPerDay},
+			"schedule": map[string]any{"on": r.AddWatch != nil, "everyMin": int(r.WakeEvery / time.Minute), "maxPerDay": r.MaxPerDay, "events": r.EventLimits},
 		})
 	}))
 	mux.HandleFunc("GET /api/findings", fromApp(func(w http.ResponseWriter, _ *http.Request) {

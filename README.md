@@ -17,7 +17,7 @@ checks every number before you see it.
 
 ## You are here
 
-You are on `bonus-8`: **Bonus 8: Agree on the plan first**. See what it adds, before and after, in [docs/bonus-8.md](docs/bonus-8.md).
+You are on `proactive-1`: **Proactive agents 1: Wake the agent with events**. See what it adds, before and after, in [docs/proactive-1.md](docs/proactive-1.md).
 
 ## Branches — one per section
 
@@ -43,6 +43,12 @@ Lesson 3. `main` is the finished project (all lessons + all bonuses).
 | `bonus-7` | Give it a dashboard | [guide](docs/bonus-7.md) |
 | `bonus-8` | Agree on the plan first (plan mode) | [guide](docs/bonus-8.md) |
 
+The next module, [Proactive agents](https://andika.me/learn/proactive-agents), continues from `bonus-8`:
+
+| Branch | Section | Before and after |
+|---|---|---|
+| `proactive-1` | Wake the agent with events | [guide](docs/proactive-1.md) |
+
 ## Folders
 
 ```
@@ -54,6 +60,8 @@ internal/llm/            the model client (OpenRouter)
 internal/tools/          the tools the agent can use
 internal/sandbox/        running commands, or the whole agent, in Docker
 internal/schedule/       the hourly timer and the limits
+internal/events/         wakes the agent when an account gets busy
+internal/notify/         decides when a person gets a message
 internal/api/            the web server and background runs
 internal/fake/           a fake model and database for the tests
 db/                      test database and data
@@ -110,7 +118,8 @@ go run ./cmd/risk-monitor ask "Which 3 accounts had the most deposits on 2026-12
 go run ./cmd/risk-monitor scan rapid-deposit        # or rapid-payment, linked-accounts, price-gap
 go run ./cmd/risk-monitor scan sweep                # all skills in one run
 go run ./cmd/risk-monitor save-prices               # stores an outside price every minute
-go run ./cmd/risk-monitor auto                      # the app, plus a check every hour
+go run ./cmd/risk-monitor auto                      # the app, plus a check every hour, and events
+go run ./cmd/risk-monitor demo                      # sends new payments to the app; start auto first
 ```
 
 Run the whole agent in a locked container. Build the image again whenever you change

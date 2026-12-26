@@ -1,8 +1,6 @@
-import Findings from './Findings.jsx'
-
 // What the agent did, in plain words. The input is model output, so we read it
 // carefully and React shows every value as text, never as HTML.
-function label(step) {
+export function label(step) {
   let input = {}
   try { input = JSON.parse(step.input || '{}') } catch {}
   switch (step.tool) {
@@ -23,7 +21,7 @@ const SAID = { ask: 'You asked', answer: 'The agent answered', error: 'No answer
 
 export default function Timeline({ session }) {
   return (
-    <div className="timeline">
+    <div className="card timeline">
       <ol>
         {session.steps.map((step, i) => {
           if (step.kind === 'think') {
@@ -50,12 +48,6 @@ export default function Timeline({ session }) {
         })}
         {session.status === 'running' && <li className="running"><b>Working…</b></li>}
       </ol>
-      {(session.status !== 'running' || session.verdicts) && (
-        <div className="verdict">
-          <h3>Verdict</h3>
-          <Findings findings={session.verdicts} />
-        </div>
-      )}
     </div>
   )
 }

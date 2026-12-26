@@ -2,7 +2,7 @@
 
 I learned how to build an AI agent harness, and I want to share it with you.
 Build one from scratch in Go, then put it inside a real app: 7 lessons and
-6 bonuses, one branch each. The example app is called `risk-monitor`.
+7 bonuses, one branch each. The example app is called `risk-monitor`.
 
 The companion code for **[Embed an agent harness into your product](https://andika.me/learn/agent-harness)**.
 
@@ -21,15 +21,15 @@ This is `main`, the finished project.
 
 ## See it work
 
-A real run of this code on 2026-12-26, from a fresh `git clone`, with the model
-`deepseek/deepseek-v4.1-flash-1214` and the test data in `db/`.
+A real run on 2026-12-26, with the model `deepseek/deepseek-v4.1-flash-1214` and the
+test data in `db/`.
 
 **1. Start the checks.** Click **Run each separately**. Four agents work at the same
-time, and you can follow each step.
+time. All four finished in about a minute.
 
-<img src="docs/img/run-1-checking.png" width="640" alt="Four checks are running. The session list shows four agents, and the timeline shows one of them loading its skill and reading the tables">
+<img src="docs/img/bonus-7-dashboard.png" width="760" alt="The dashboard: five suspicious and four cleared cases, the four checks with their verdicts, and the latest sessions">
 
-**2. Read the verdicts.** All four checks finished in about a minute.
+**2. Read the verdicts.**
 
 | Check | Suspicious | Cleared |
 |---|---|---|
@@ -38,28 +38,24 @@ time, and you can follow each step.
 | Rapid payment | A-1002, testing stolen cards | A-2002, a monthly payroll |
 | Linked accounts | D-77, six accounts that act as one | D-88, probably a family |
 
-<details>
-<summary>Show the full result page</summary>
+**3. Check the numbers.** Open **Checked numbers** in a report to see the SQL behind each
+one. The app ran every query again before it accepted the report.
 
-<img src="docs/img/run-2-verdicts.png" width="640" alt="The four checks with their verdicts. Red marks suspicious cases and green marks cleared ones, each with a reason">
+<img src="docs/img/run-report.png" width="760" alt="A-1001 is suspicious: 14 equal deposits from 14 senders, then 6,700 out. Eight numbers are listed, each with its SQL query">
+
+**4. Ask more.** Continue any session, also after a restart.
+
+<details>
+<summary>Show the conversation</summary>
+
+<img src="docs/img/bonus-7-chat.png" width="760" alt="A person asks why A-2001 was cleared, asks for a graph, and asks to add one more question to it">
 
 </details>
 
-**3. Check the numbers.** Open **Checked numbers** to see the SQL behind each one. The
-app ran every query again before it accepted the report.
+**5. See how it got there.** The agent draws the graph, and your code checks every number
+in it.
 
-<img src="docs/img/run-3-numbers.png" width="560" alt="A-1001 is suspicious: 14 equal deposits from 14 senders, then 6,700 out. Seven numbers are listed, each with its SQL query">
-
-**4. Ask your own question.** The agent answered this one in under 30 seconds.
-
-<img src="docs/img/run-4-ask.png" width="640" alt="The Ask the agent box with the text: Look into account A-1002 and whether its payments this hour are card testing">
-
-<details>
-<summary>Show every step the agent took, and its answer</summary>
-
-<img src="docs/img/run-5-session.png" width="560" alt="The session timeline from loading the skill to the verdict: A-1002 is suspicious, 27 of 30 payments were declined">
-
-</details>
+<img src="docs/img/bonus-7-graph.png" width="760" alt="A graph from the check to the verdict on A-1001: four ideas, six facts, and the verdict suspicious">
 
 Your wording and steps will differ, because a model does not answer the same way
 twice. To run it yourself, follow the [quick start](#quick-start).
@@ -85,6 +81,7 @@ Lesson 3. `main` is the finished project (all lessons + all bonuses).
 | `bonus-4` | Let a person ask | [guide](docs/bonus-4.md) |
 | `bonus-5` | Continue the conversation | [guide](docs/bonus-5.md) |
 | `bonus-6` | Give the agent a pen (graph) | [guide](docs/bonus-6.md) |
+| `bonus-7` | Give it a dashboard | [guide](docs/bonus-7.md) |
 
 ## Folders
 
@@ -142,7 +139,7 @@ go run ./cmd/risk-monitor         # open http://localhost:8080
 You can keep the key and the model in a `.env` file, which git ignores, and load
 it with `set -a; . ./.env; set +a`.
 
-Under each session on the page you can ask more, or ask for a graph. Sessions are saved
+In the **Chat** tab of a session you can ask more, or ask for a graph. Sessions are saved
 in `sessions/`, so you can continue them after a restart. The files contain the data the
 agent read; git ignores them.
 
@@ -169,7 +166,7 @@ SANDBOX=1 go run ./cmd/risk-monitor scan rapid-deposit
 ```sh
 go vet ./...
 go test ./...
-(cd web && npm test)       # the graph
+(cd web && npm test)       # the graph and the addresses
 ```
 
 The tests use a scripted (fake) model, so they are free and deterministic. To

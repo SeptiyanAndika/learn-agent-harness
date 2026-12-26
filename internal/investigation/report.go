@@ -105,6 +105,31 @@ func (m *Memory) Save(r Report) error {
 	return os.Rename(m.Path+".tmp", m.Path)
 }
 
+// Remembered is one verdict from an earlier report.
+type Remembered struct {
+	Time    time.Time `json:"time"`
+	Subject string    `json:"subject"`
+	Verdict string    `json:"verdict"`
+	Reason  string    `json:"reason"`
+}
+
+// Latest returns up to max verdicts, newest first, for the page.
+func (m *Memory) Latest(max int) ([]Remembered, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	all, err := m.load()
+	out := []Remembered{}
+	for i := len(all) - 1; i >= 0; i-- {
+		for _, f := range all[i].Findings {
+			if len(out) == max {
+				return out, err
+			}
+			out = append(out, Remembered{all[i].Time, f.Subject, f.Verdict, f.Reason})
+		}
+	}
+	return out, err
+}
+
 // Past returns the last five verdicts for one subject. The agent checks every hour,
 // so sending them all would cost more tokens each day.
 func (m *Memory) Past(subject string) ([]string, error) {

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { buildGraph, casesOf } from './buildGraph.js'
+import { buildGraph, casesOf, meaning } from './buildGraph.js'
 
 const note = (n, isError) => ({ tool: 'note', input: JSON.stringify(n), isError })
 const steps = [
@@ -52,4 +52,10 @@ test('with many cases, only the cases and verdicts are drawn', () => {
   assert.equal(g.arrows.length, 4 + 4)
   assert.deepEqual(casesOf(session), cases)
   assert.equal(buildGraph(session, 'A').boxes.length, 4)
+})
+
+test('every arrow has a meaning', () => {
+  const g = buildGraph({ title: 't', status: 'done', steps, verdicts: [verdict] })
+  const kind = id => g.boxes.find(b => b.id === id).kind
+  assert.deepEqual([...new Set(g.arrows.map(([a, b]) => meaning(kind(a), kind(b))))].sort(), ['found', 'leads to', 'remembers', 'supports', 'tested'])
 })

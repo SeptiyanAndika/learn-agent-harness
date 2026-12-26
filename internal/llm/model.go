@@ -9,6 +9,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -32,6 +33,15 @@ func New() harness.Model {
 		log.Fatal("set OPENROUTER_API_KEY and MODEL (see openrouter.ai/models?supported_parameters=tools)")
 	}
 	return c
+}
+
+// Info is what a page may show: the model, and the server without its path. The
+// key is not here, so it can never end up on a page.
+func (c ChatAPI) Info() (model, server string) {
+	if u, err := url.Parse(c.URL); err == nil {
+		server = u.Host // Host has no user name or password
+	}
+	return c.Name, server
 }
 
 type wireCall struct {

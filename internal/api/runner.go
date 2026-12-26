@@ -30,6 +30,8 @@ type Runner struct {
 	AddWatch     func(instruction string, every time.Duration) error // Bonus: set in auto mode
 	Watches      func() []WatchView
 	StopWatch    func(id string) bool
+	WakeEvery    time.Duration // Bonus: only for the page
+	MaxPerDay    int
 
 	mu   sync.Mutex
 	jobs map[string]Job // lost on restart; use a table in production
@@ -127,20 +129,21 @@ func Shorten(s string) string {
 	return s
 }
 
+// fromApp refuses calls from other websites. Your app's login check belongs here too.
+func fromApp(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, req *http.Request) {
+		if req.Header.Get("X-App") == "" {
+			http.Error(w, "call this from the app", http.StatusForbidden)
+			return
+		}
+		next(w, req)
+	}
+}
+
 // Routes adds the agent to an existing app: list the scans, start
 // one, and read the latest results.
 func (r *Runner) Routes(mux *http.ServeMux) {
-	// Your app's login check belongs here too.
-	fromApp := func(next http.HandlerFunc) http.HandlerFunc {
-		return func(w http.ResponseWriter, req *http.Request) {
-			if req.Header.Get("X-App") == "" {
-				http.Error(w, "call this from the app", http.StatusForbidden)
-				return
-			}
-			next(w, req)
-		}
-	}
-
+	r.setupRoutes(mux)
 	mux.HandleFunc("GET /api/scans", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, http.StatusOK, investigation.Scans)
 	})

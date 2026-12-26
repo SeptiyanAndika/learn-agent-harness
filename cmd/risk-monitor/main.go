@@ -73,6 +73,7 @@ func main() {
 				every = d
 			}
 			runner.AddWatch, runner.Watches, runner.StopWatch = s.AddWatch, s.Watches, s.StopWatch
+			runner.WakeEvery, runner.MaxPerDay = every, s.MaxPerDay
 			go s.Start(context.Background(), every)
 		}
 		log.Fatal(api.Serve(mux))

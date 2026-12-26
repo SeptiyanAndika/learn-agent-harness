@@ -70,6 +70,7 @@ code { font-size: 13px; overflow-wrap: anywhere; }
 .gbox b { display: block; font-size: 11px; color: var(--c); }
 .gbox p { margin: 1px 0 0; font-size: 13px; line-height: 1.35; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .gbox.open { border-style: dashed; border-left-style: solid; }
+.graph .react-flow { color-scheme: light; } /* the page has no dark mode, so the graph must not have one */
 .graph .react-flow__controls-button { margin: 0; padding: 4px; border-radius: 0; background: #fff; color: #1b2430; }
 .gbox .react-flow__handle { opacity: 0; }
 .selected .gbox { box-shadow: 0 0 0 2px var(--c); }

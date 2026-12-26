@@ -7,12 +7,14 @@ import (
 	"log"
 	"os"
 	"strings"
+	"time"
 
 	"risk-monitor/internal/alerts"
 	"risk-monitor/internal/api"
 	"risk-monitor/internal/harness"
 	"risk-monitor/internal/investigation"
 	"risk-monitor/internal/llm"
+	"risk-monitor/internal/schedule"
 	"risk-monitor/internal/tools"
 )
 
@@ -38,11 +40,28 @@ func main() {
 		command, rest = os.Args[1], strings.Join(os.Args[2:], " ")
 	}
 	switch command {
-	case "app":
+	case "app", "auto":
 		app := alerts.App{DB: db}
 		mux := api.Routes(app)
 		runner := &api.Runner{Investigator: newInvestigator(db)}
 		runner.Routes(mux) // the agent sits next to the app
+		if command == "auto" {
+			s := &schedule.Scheduler{
+				Runner: runner, LastChange: app.LastChange, Missed: app.Missed, MaxPerDay: 100,
+				Notify: func(_ investigation.Scan, f investigation.Finding) {
+					log.Printf("NOTIFY %s %s: %s", f.Subject, f.Verdict, f.Reason) // send to Slack or email here
+				},
+			}
+			every := time.Hour
+			if v := os.Getenv("WAKE_EVERY"); v != "" { // such as 30m or 2h
+				d, err := time.ParseDuration(v)
+				if err != nil || d < time.Minute {
+					log.Fatal("WAKE_EVERY must be at least 1m, such as 30m or 2h")
+				}
+				every = d
+			}
+			go s.Start(context.Background(), every)
+		}
 		log.Fatal(api.Serve(mux))
 	case "scan":
 		scan, err := investigation.FindScan(rest)
@@ -61,6 +80,6 @@ func main() {
 	case "save-prices":
 		log.Fatal(tools.SavePrices(context.Background(), db))
 	default:
-		log.Fatal("usage: go run ./cmd/risk-monitor [scan SCENARIO | save-prices]")
+		log.Fatal("usage: go run ./cmd/risk-monitor [auto | scan SCENARIO | save-prices]")
 	}
 }

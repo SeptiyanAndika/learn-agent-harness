@@ -22,12 +22,17 @@ This is `main`, the finished project.
 ## See it work
 
 A real run on 2026-12-26, with the model `deepseek/deepseek-v4.1-flash-1214` and the
-test data in `db/`.
+test data in `db/`. Click a line with ▶ to see its screenshot.
 
 **1. Start the checks.** Click **Run each separately**. Four agents work at the same
 time. All four finished in about a minute.
 
+<details>
+<summary>Show the dashboard</summary>
+
 <img src="docs/img/bonus-7-dashboard.png" width="760" alt="The dashboard: five suspicious and four cleared cases, the four checks with their verdicts, and the latest sessions">
+
+</details>
 
 **2. Read the verdicts.**
 
@@ -41,7 +46,12 @@ time. All four finished in about a minute.
 **3. Check the numbers.** Open **Checked numbers** in a report to see the SQL behind each
 one. The app ran every query again before it accepted the report.
 
+<details>
+<summary>Show the report with its SQL</summary>
+
 <img src="docs/img/run-report.png" width="760" alt="A-1001 is suspicious: 14 equal deposits from 14 senders, then 6,700 out. Eight numbers are listed, each with its SQL query">
+
+</details>
 
 **4. Ask more.** Continue any session, also after a restart.
 
@@ -55,10 +65,31 @@ one. The app ran every query again before it accepted the report.
 **5. See how it got there.** The agent draws the graph, and your code checks every number
 in it.
 
+<details>
+<summary>Show the graph</summary>
+
 <img src="docs/img/bonus-7-graph.png" width="760" alt="A graph from the check to the verdict on A-1001: four ideas, six facts, and the verdict suspicious">
+
+</details>
 
 Your wording and steps will differ, because a model does not answer the same way
 twice. To run it yourself, follow the [quick start](#quick-start).
+
+## The stack
+
+| Part | We use | Why |
+|---|---|---|
+| Server and harness | [Go](https://go.dev) 1.24+, with its standard library | The loop, tools and permissions are plain Go, so you can read all of it. No agent framework |
+| Database | [PGlite](https://pglite.dev) | PostgreSQL that runs inside Node.js, so there is no server to install |
+| Database driver | [lib/pq](https://github.com/lib/pq) | The only Go package. The app connects to PGlite as if it were a normal PostgreSQL |
+| Model | Any model with tool calling, through [OpenRouter](https://openrouter.ai) | Change the `MODEL` setting, not the code |
+| Outside prices | [Coinbase](https://www.coinbase.com) and [Frankfurter](https://frankfurter.dev) APIs | A second source for crypto prices and exchange rates (Lesson 5) |
+| Web page | [React](https://react.dev) 19 and [Vite](https://vite.dev) 8 | One small app, served by the Go server |
+| Graph | [React Flow](https://reactflow.dev) | Draws the boxes and arrows (Bonus 6) |
+| Icons | [Lucide](https://lucide.dev) | The menu and the graph (Bonus 7) |
+| Sandbox | [Docker](https://www.docker.com), with Python, NumPy and pandas inside | Runs the agent's commands in a locked container (Bonus 1 and 2, optional) |
+| Sessions and memory | JSON files | Continue after a restart, without more tables |
+| Tests | `go test` and `node --test` | A fake model, so they are free |
 
 ## Branches — one per section
 

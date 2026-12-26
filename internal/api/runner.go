@@ -70,7 +70,11 @@ func (r *Runner) Run(ctx context.Context, scan investigation.Scan) Job {
 		sess = r.Sessions.begin(scan.Scenario, scan.Title)
 		inv.OnEvent = func(e harness.Event) { r.Sessions.step(sess, e) }
 	}
-	report, err := inv.Investigate(ctx, investigation.Case{Scan: scan, Tables: investigation.Tables, From: alerts.WindowFrom, To: alerts.WindowTo})
+	c := investigation.Case{Scan: scan, Tables: investigation.Tables, From: alerts.WindowFrom, To: alerts.WindowTo}
+	if sess != nil {
+		c.Talk = sess.talk // keep the conversation, so a person can continue it
+	}
+	report, err := inv.Investigate(ctx, c)
 	if r.Sessions != nil {
 		r.Sessions.finish(sess, report, err)
 	}
@@ -98,10 +102,14 @@ func (r *Runner) RunAsk(ctx context.Context, instruction string) error {
 		sess = r.Sessions.begin("ask", Shorten(instruction))
 		inv.OnEvent = func(e harness.Event) { r.Sessions.step(sess, e) }
 	}
-	report, err := inv.Investigate(ctx, investigation.Case{
+	c := investigation.Case{
 		Scan: investigation.Scan{Scenario: "ask", Title: Shorten(instruction)}, Ask: instruction,
 		Tables: investigation.Tables, From: alerts.WindowFrom, To: alerts.WindowTo,
-	})
+	}
+	if sess != nil {
+		c.Talk = sess.talk
+	}
+	report, err := inv.Investigate(ctx, c)
 	if r.Sessions != nil {
 		r.Sessions.finish(sess, report, err)
 	}
@@ -137,7 +145,15 @@ func (r *Runner) Routes(mux *http.ServeMux) {
 		writeJSON(w, http.StatusOK, investigation.Scans)
 	})
 	mux.HandleFunc("GET /api/sessions", fromApp(func(w http.ResponseWriter, _ *http.Request) {
-		writeJSON(w, http.StatusOK, r.Sessions.All())
+		writeJSON(w, http.StatusOK, r.Sessions.Brief())
+	}))
+	mux.HandleFunc("GET /api/sessions/{id}", fromApp(func(w http.ResponseWriter, req *http.Request) {
+		sess := r.Sessions.Get(req.PathValue("id"))
+		if sess == nil {
+			http.NotFound(w, req)
+			return
+		}
+		writeJSON(w, http.StatusOK, sess)
 	}))
 	mux.HandleFunc("POST /api/ask", fromApp(func(w http.ResponseWriter, req *http.Request) {
 		var body struct {
@@ -164,6 +180,7 @@ func (r *Runner) Routes(mux *http.ServeMux) {
 		go r.RunAsk(context.Background(), body.Instruction)
 		writeJSON(w, http.StatusAccepted, map[string]string{"status": "running"})
 	}))
+	mux.HandleFunc("POST /api/sessions/{id}/ask", fromApp(r.askSession))
 	mux.HandleFunc("GET /api/watches", fromApp(func(w http.ResponseWriter, _ *http.Request) {
 		list := []WatchView{}
 		if r.Watches != nil {

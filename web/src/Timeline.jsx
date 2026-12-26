@@ -12,11 +12,14 @@ function label(step) {
     case 'run_sql': return ['Wrote and ran SQL', input.sql]
     case 'run_cli': return ['Ran a command', input.command]
     case 'past_findings': return ['Checked memory', input.subject]
+    case 'note': return [step.isError ? 'Note: sent back' : `Noted a${input.kind === 'idea' ? 'n' : ''} ${input.kind}`, input.text]
     case 'request_hold': return ['Asked to hold an account', input.account]
     case 'submit_report': return [step.isError ? 'Review: sent back' : 'Review: accepted', '']
     default: return [step.tool, step.input]
   }
 }
+
+const SAID = { ask: 'You asked', answer: 'The agent answered', error: 'No answer' }
 
 export default function Timeline({ session }) {
   return (
@@ -25,6 +28,9 @@ export default function Timeline({ session }) {
         {session.steps.map((step, i) => {
           if (step.kind === 'think') {
             return <li key={i} className="think"><b>Thinking</b><p>{step.text}</p></li>
+          }
+          if (SAID[step.kind]) {
+            return <li key={i} className="think"><b>{SAID[step.kind]}</b><p>{step.text}</p></li>
           }
           const [what, detail] = label(step)
           const bad = step.isError && step.tool !== 'submit_report'
@@ -44,7 +50,7 @@ export default function Timeline({ session }) {
         })}
         {session.status === 'running' && <li className="running"><b>Working…</b></li>}
       </ol>
-      {session.status !== 'running' && (
+      {(session.status !== 'running' || session.verdicts) && (
         <div className="verdict">
           <h3>Verdict</h3>
           <Findings findings={session.verdicts} />

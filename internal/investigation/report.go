@@ -33,6 +33,24 @@ type Report struct {
 	Findings []Finding `json:"findings"`
 }
 
+// checkNumber runs the query and compares the answer with the claimed number.
+func checkNumber(ctx context.Context, db tools.DB, e Evidence) error {
+	rows, _, err := db.Query(ctx, e.SQL, 2)
+	if err != nil {
+		return fmt.Errorf("%q: %w", e.Claim, err)
+	}
+	if len(rows) != 1 || len(rows[0]) != 1 {
+		return fmt.Errorf("%q: SQL must return one number", e.Claim)
+	}
+	for _, got := range rows[0] {
+		// Written as "not close enough", so NaN, which is never close, is refused too.
+		if n, err := strconv.ParseFloat(got, 64); err != nil || !(math.Abs(n-e.Value) <= 0.01) {
+			return fmt.Errorf("%q: you said %v, the database says %s", e.Claim, e.Value, got)
+		}
+	}
+	return nil
+}
+
 // verify reruns every query and compares the answer with what the model claimed.
 func verify(ctx context.Context, db tools.DB, r Report) error {
 	var errs []error
@@ -44,20 +62,8 @@ func verify(ctx context.Context, db tools.DB, r Report) error {
 			errs = append(errs, fmt.Errorf("%s: no evidence", f.Subject))
 		}
 		for _, e := range f.Evidence {
-			rows, _, err := db.Query(ctx, e.SQL, 2)
-			if err != nil {
-				errs = append(errs, fmt.Errorf("%s: %q: %w", f.Subject, e.Claim, err))
-				continue
-			}
-			if len(rows) != 1 || len(rows[0]) != 1 {
-				errs = append(errs, fmt.Errorf("%s: %q: SQL must return one number", f.Subject, e.Claim))
-				continue
-			}
-			for _, got := range rows[0] {
-				// Written as "not close enough", so NaN, which is never close, is refused too.
-				if n, err := strconv.ParseFloat(got, 64); err != nil || !(math.Abs(n-e.Value) <= 0.01) {
-					errs = append(errs, fmt.Errorf("%s: %q: you said %v, the database says %s", f.Subject, e.Claim, e.Value, got))
-				}
+			if err := checkNumber(ctx, db, e); err != nil {
+				errs = append(errs, fmt.Errorf("%s: %w", f.Subject, err))
 			}
 		}
 	}

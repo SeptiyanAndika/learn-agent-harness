@@ -68,6 +68,19 @@ func TestEachStepIsRecordedOnce(t *testing.T) {
 	}
 }
 
+func TestTheConversationContinuesThroughThePipe(t *testing.T) {
+	s := &fake.Script{Replies: []harness.Reply{fake.Call("look", `{}`), fake.Finished, {Stop: "stop", Text: "second"}}}
+	a := testAgent(t, s, harness.Policy{"look": harness.Allow})
+	for range 2 { // each run is a new container
+		if err := inside(t, a); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(s.Seen[2]) != 5 || len(a.History) != 6 || a.History[5].Text != "second" {
+		t.Fatal(len(s.Seen[2]), a.History)
+	}
+}
+
 func TestPermissionsAreCheckedOutside(t *testing.T) {
 	s := &fake.Script{Replies: []harness.Reply{fake.Call("pay", `{}`), fake.Finished}}
 	if err := inside(t, testAgent(t, s, harness.Policy{"look": harness.Allow})); err != nil {

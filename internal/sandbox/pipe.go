@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 
 	"risk-monitor/internal/harness"
 	"risk-monitor/internal/tools"
@@ -17,6 +18,7 @@ import (
 
 type task struct {
 	Goal     string
+	History  []harness.Message // Bonus: what was said before
 	System   string
 	Tools    []harness.Tool
 	MaxTurns int
@@ -41,12 +43,13 @@ type answer struct {
 // so it must not trust anything that comes out of the container.
 func serveAgent(ctx context.Context, a *harness.Agent, db tools.DB, goal string, record func(harness.Event), to io.Writer, from io.Reader) error {
 	send := json.NewEncoder(to)
-	if err := send.Encode(task{goal, a.System, a.Tools, a.MaxTurns}); err != nil {
+	if err := send.Encode(task{goal, a.History, a.System, a.Tools, a.MaxTurns}); err != nil {
 		return err
 	}
 	lines := bufio.NewScanner(from)
 	lines.Buffer(nil, 4<<20) // refuse a line over 4 MB
 	models, others := 0, 0
+	var history []harness.Message // the conversation, as the app saw it
 	for lines.Scan() {
 		var q ask
 		if err := json.Unmarshal(lines.Bytes(), &q); err != nil {
@@ -59,6 +62,7 @@ func serveAgent(ctx context.Context, a *harness.Agent, db tools.DB, goal string,
 			if q.Error != "" {
 				return errors.New(q.Error)
 			}
+			a.History = history
 			return nil
 		case "event": // the agent reporting a step; your app only writes it down
 			// The app already records the tools that it runs itself.
@@ -72,6 +76,7 @@ func serveAgent(ctx context.Context, a *harness.Agent, db tools.DB, goal string,
 			// The system prompt and the tools come from the app, not from q.
 			ans.Reply, err = a.Model.Call(ctx, a.System, a.Tools, q.Msgs)
 			if err == nil {
+				history = append(slices.Clone(q.Msgs), harness.Message{Role: "assistant", Text: ans.Reply.Text, Reasoning: ans.Reply.Reasoning})
 				for i, c := range ans.Reply.Calls {
 					if c.Name == "run_cli" { // it runs inside, so write it down here
 						a.Log("-> run_cli %s", c.Input)
@@ -155,7 +160,7 @@ func RunInside(in io.Reader, out io.Writer) error {
 		}
 	}
 	agent := &harness.Agent{
-		Model: p, System: j.System, Tools: j.Tools, MaxTurns: j.MaxTurns,
+		Model: p, System: j.System, Tools: j.Tools, MaxTurns: j.MaxTurns, History: j.History,
 		Trim: harness.TrimTo(60_000), Log: func(string, ...any) {},
 		// Every step the agent takes leaves the box as one more line.
 		OnEvent: func(e harness.Event) { p.ask(ask{Op: "event", Event: &e}) },

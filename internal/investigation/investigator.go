@@ -30,6 +30,7 @@ type Case struct {
 	Ask      string // Bonus: a free instruction a person typed
 	Tables   []string
 	From, To time.Time
+	Talk     *Talk // Bonus: keeps the conversation, so a person can continue it
 }
 
 // goal is the first message the agent gets. A sweep lists every skill, so one
@@ -68,7 +69,27 @@ type Investigator struct {
 	OnEvent func(harness.Event) // Bonus: report each step
 }
 
+// Investigate does one job and returns its checked report.
 func (inv Investigator) Investigate(ctx context.Context, c Case) (*Report, error) {
+	var report *Report
+	agent, err := inv.agent(func(r Report) { report = &r })
+	if err != nil {
+		return nil, err
+	}
+	if _, err := inv.run(ctx, agent, c.goal()); err != nil {
+		return nil, err
+	}
+	if c.Talk != nil {
+		c.Talk.History = agent.History
+	}
+	if report == nil {
+		return nil, errors.New("the agent stopped without a verified report")
+	}
+	return report, nil
+}
+
+// agent puts the harness together: the model, the tools and the rules.
+func (inv Investigator) agent(done func(Report), extra ...harness.Tool) (*harness.Agent, error) {
 	skill, err := tools.SkillTool(inv.Skills)
 	if err != nil {
 		return nil, err
@@ -85,36 +106,35 @@ func (inv Investigator) Investigate(ctx context.Context, c Case) (*Report, error
 			return "Hold recorded.", inv.Hold(a.Account, a.Reason)
 		},
 	}
-	var report *Report
 	kit := append(tools.DBTools(inv.DB), inv.Rules, skill, hold)
-	kit = append(kit, reportTools(inv.DB, inv.Memory, func(r Report) { report = &r })...)
+	kit = append(kit, reportTools(inv.DB, inv.Memory, done)...)
+	kit = append(kit, extra...)
 	for _, h := range tools.HTTPTools {
 		kit = append(kit, h.Tool())
 	}
 	if inv.Sandbox {
 		kit = append(kit, sandbox.CLITool)
 	}
-	agent := &harness.Agent{
+	return &harness.Agent{
 		Model: inv.Model, System: investigatorPrompt, Tools: kit, MaxTurns: 30, Log: inv.Log,
 		Allow: harness.Policy{
 			"load_skill": harness.Allow, "describe_table": harness.Allow, "run_sql": harness.Allow, "run_rule": harness.Allow,
-			"past_findings": harness.Allow, "submit_report": harness.Allow,
+			"past_findings": harness.Allow, "submit_report": harness.Allow, "note": harness.Allow,
 			"crypto_price": harness.Allow, "exchange_rate": harness.Allow,
 			"request_hold": harness.Ask,
 		}.Check(inv.Approve),
 		Trim:    harness.TrimTo(60_000),
 		OnEvent: inv.OnEvent,
+	}, nil
+}
+
+// run starts the agent here or in a container, and returns its last words.
+func (inv Investigator) run(ctx context.Context, agent *harness.Agent, goal string) (string, error) {
+	if !inv.Sandbox {
+		return agent.Run(ctx, goal)
 	}
-	if inv.Sandbox {
-		err = sandbox.Run(ctx, agent, inv.DB, c.goal(), inv.OnEvent)
-	} else {
-		_, err = agent.Run(ctx, c.goal())
+	if err := sandbox.Run(ctx, agent, inv.DB, goal, inv.OnEvent); err != nil {
+		return "", err
 	}
-	if err != nil {
-		return nil, err
-	}
-	if report == nil {
-		return nil, errors.New("the agent stopped without a verified report")
-	}
-	return report, nil
+	return agent.History[len(agent.History)-1].Text, nil
 }

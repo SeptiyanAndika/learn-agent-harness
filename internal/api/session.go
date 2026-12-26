@@ -2,7 +2,6 @@ package api
 
 import (
 	"crypto/rand"
-	"encoding/json"
 	"strings"
 	"sync"
 	"time"
@@ -14,7 +13,7 @@ import (
 // Step is one thing the agent did, in order. The page shows these as a timeline.
 type Step struct {
 	At      time.Time `json:"at"`
-	Kind    string    `json:"kind"` // "think" or "exec"
+	Kind    string    `json:"kind"` // "think" or "exec"; Bonus: "ask", "answer" or "error"
 	Text    string    `json:"text,omitempty"`
 	Tool    string    `json:"tool,omitempty"`
 	Input   string    `json:"input,omitempty"`
@@ -31,29 +30,36 @@ type Session struct {
 	Status   string                  `json:"status"` // running, done or failed
 	Started  time.Time               `json:"started"`
 	Steps    []Step                  `json:"steps"`
+	Count    int                     `json:"count"` // all steps, so the page knows when to load them again
 	Verdicts []investigation.Finding `json:"verdicts,omitempty"`
+
+	talk  *investigation.Talk // Bonus: lets a person continue the conversation
+	asked int
 }
 
-// Sessions keeps the most recent runs so a page can show them. Lost on
-// restart; use a table in production.
+// Sessions keeps the most recent runs, so a page can show them and a person can
+// continue them. LoadSessions also keeps them on disk.
 type Sessions struct {
 	mu   sync.Mutex
 	list []*Session // newest first
+	dir  string     // Bonus: one JSON file per session; empty keeps them in memory
 }
 
-const keepSessions = 20
+const keepSessions = 200
 
 func (s *Sessions) begin(scenario, title string) *Session {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	sess := &Session{
 		ID: strings.ToLower(rand.Text()[:8]), Scenario: scenario, Title: title,
-		Status: "running", Started: time.Now().UTC(), Steps: []Step{},
+		Status: "running", Started: time.Now().UTC(), Steps: []Step{}, talk: &investigation.Talk{},
 	}
 	s.list = append([]*Session{sess}, s.list...)
-	if len(s.list) > keepSessions {
-		s.list = s.list[:keepSessions]
+	for len(s.list) > keepSessions {
+		s.remove(s.list[len(s.list)-1])
+		s.list = s.list[:len(s.list)-1]
 	}
+	s.save(sess)
 	return sess
 }
 
@@ -83,6 +89,7 @@ func (s *Sessions) finish(sess *Session, r *investigation.Report, err error) {
 	if r != nil {
 		sess.Verdicts = r.Findings
 	}
+	s.save(sess)
 }
 
 // All returns a copy of every session, newest first. The page reads the copies
@@ -93,9 +100,35 @@ func (s *Sessions) All() []*Session {
 	out := make([]*Session, len(s.list)) // never nil, so the page always gets a list
 	for i, sess := range s.list {
 		c := *sess
+		c.Count = len(c.Steps)
 		out[i] = &c
 	}
 	return out
 }
 
-var _ = json.Marshal // sessions are sent as JSON by the routes
+// Brief is All without the long parts. The list on the page only needs to know
+// which skills each session loaded.
+func (s *Sessions) Brief() []*Session {
+	out := s.All()
+	for _, sess := range out {
+		var steps []Step
+		for _, st := range sess.Steps {
+			if st.Tool == "load_skill" {
+				st.Output = ""
+				steps = append(steps, st)
+			}
+		}
+		sess.Steps, sess.Verdicts = steps, nil
+	}
+	return out
+}
+
+// Get returns a copy of one session with everything the page shows.
+func (s *Sessions) Get(id string) *Session {
+	for _, sess := range s.All() {
+		if sess.ID == id {
+			return sess
+		}
+	}
+	return nil
+}

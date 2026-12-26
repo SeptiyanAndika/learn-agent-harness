@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"time"
 )
 
@@ -73,11 +74,13 @@ type Agent struct {
 	Compact  func(context.Context, []Message) []Message     // Bonus
 	Log      func(format string, args ...any)
 	OnEvent  func(Event) // Bonus: watch the agent work
+	History  []Message   // Bonus: the conversation so far; Run continues it
 }
 
 // Run is the whole harness: ask, act, observe, repeat.
 func (a *Agent) Run(ctx context.Context, goal string) (string, error) {
-	msgs := []Message{{Role: "user", Text: goal}}
+	// Work on a copy, so a run that fails leaves the history as it was.
+	msgs := append(slices.Clone(a.History), Message{Role: "user", Text: goal})
 	for turn := 0; turn < a.MaxTurns; turn++ {
 		if a.Compact != nil { // before Trim, so the summary sees the full results
 			msgs = a.Compact(ctx, msgs)
@@ -96,6 +99,7 @@ func (a *Agent) Run(ctx context.Context, goal string) (string, error) {
 
 		switch reply.Stop {
 		case "stop":
+			a.History = msgs
 			return reply.Text, nil
 		case "tool_calls":
 			var results []ToolResult

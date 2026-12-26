@@ -17,3 +17,4 @@ web/package-lock.json
 memory.json
 reports.json
 sessions.json
+/sessions/

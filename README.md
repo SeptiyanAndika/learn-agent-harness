@@ -2,7 +2,7 @@
 
 I learned how to build an AI agent harness, and I want to share it with you.
 Build one from scratch in Go, then put it inside a real app: 7 lessons and
-4 bonuses, one branch each. The example app is called `risk-monitor`.
+6 bonuses, one branch each. The example app is called `risk-monitor`.
 
 The companion code for **[Embed an agent harness into your product](https://andika.me/learn/agent-harness)**.
 
@@ -83,6 +83,8 @@ Lesson 3. `main` is the finished project (all lessons + all bonuses).
 | `bonus-2` | Lock up the whole agent | [guide](docs/bonus-2.md) |
 | `bonus-3` | Watch the agent work (sessions) | [guide](docs/bonus-3.md) |
 | `bonus-4` | Let a person ask | [guide](docs/bonus-4.md) |
+| `bonus-5` | Continue the conversation | [guide](docs/bonus-5.md) |
+| `bonus-6` | Give the agent a pen (graph) | [guide](docs/bonus-6.md) |
 
 ## Folders
 
@@ -111,7 +113,7 @@ Run every command from the top folder.
 - Go 1.24+
 - Node.js 22.12+ (PostgreSQL runs in Node via PGlite — no server to install)
 - An [OpenRouter](https://openrouter.ai) API key, from Lesson 2 on
-- Docker, only for the bonuses
+- Docker, only for Bonus 1 and 2
 
 ## Dependency note
 
@@ -140,7 +142,11 @@ go run ./cmd/risk-monitor         # open http://localhost:8080
 You can keep the key and the model in a `.env` file, which git ignores, and load
 it with `set -a; . ./.env; set +a`.
 
-Talk to the agent:
+Under each session on the page you can ask more, or ask for a graph. Sessions are saved
+in `sessions/`, so you can continue them after a restart. The files contain the data the
+agent read; git ignores them.
+
+Talk to the agent from the terminal:
 
 ```sh
 go run ./cmd/risk-monitor ask "Which 3 accounts had the most deposits on 2026-12-01?"
@@ -163,6 +169,7 @@ SANDBOX=1 go run ./cmd/risk-monitor scan rapid-deposit
 ```sh
 go vet ./...
 go test ./...
+(cd web && npm test)       # the graph
 ```
 
 The tests use a scripted (fake) model, so they are free and deterministic. To

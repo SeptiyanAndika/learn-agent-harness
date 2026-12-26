@@ -1,0 +1,92 @@
+# Learn: build an AI agent harness
+
+I learned how to build an AI agent harness, and I want to share it with you.
+Build one from scratch in Go, then put it inside a real app: 7 lessons and
+4 bonuses, one branch each. The example app is called `risk-monitor`.
+
+The companion code for **[Embed an agent harness into your product](https://andika.me/learn/agent-harness)**.
+
+`risk-monitor` is a small fraud detection and transaction monitoring app. It
+watches prices, payments and accounts, and looks for four kinds of risk: price
+gaps, rapid deposits, rapid payments and linked accounts.
+
+It starts as a Go server and a React page with plain SQL rules. Then you build an
+AI **agent harness** from scratch and put it inside. The agent wakes on a timer,
+investigates each case with SQL, and reports a verdict with the reason. Your code
+checks every number before you see it.
+
+## You are here
+
+You are on `lesson-1`: **Lesson 1: The app you already have**. See what it adds, before and after, in [docs/lesson-1.md](docs/lesson-1.md).
+
+## Branches — one per section
+
+History is **cumulative**: each branch contains everything up to and including
+that section, so `git checkout lesson-3` is the full project as it stands after
+Lesson 3. `main` is the finished project (all lessons + all bonuses).
+
+| Branch | Section | Before and after |
+|---|---|---|
+| `lesson-1` | The app you already have (no AI yet) | [guide](docs/lesson-1.md) |
+| `lesson-2` | The loop and the tools | on that branch |
+| `lesson-3` | Skills: teach the harness a job | on that branch |
+| `lesson-4` | Control: permissions, memory, checks | on that branch |
+| `lesson-5` | Connect the harness to the outside | on that branch |
+| `lesson-6` | Embed it in the app | on that branch |
+| `lesson-7` | Let it run by itself | on that branch |
+| `bonus-1` | Give the agent a command line (sandboxed) | on that branch |
+| `bonus-2` | Lock up the whole agent | on that branch |
+| `bonus-3` | Watch the agent work (sessions) | on that branch |
+| `bonus-4` | Let a person ask | on that branch |
+
+## Folders
+
+```
+cmd/risk-monitor/  starts the program: commands and database connection
+internal/alerts/   the SQL rules, and the check for missed cases
+internal/api/      the web server and background runs
+db/                test database and data
+web/               the React page
+docs/              before/after guides with screenshots
+```
+
+Run every command from the top folder.
+
+## Prerequisites
+
+- Go 1.24+
+- Node.js 22.12+ (PostgreSQL runs in Node via PGlite — no server to install)
+- An [OpenRouter](https://openrouter.ai) API key, from Lesson 2 on
+- Docker, only for the bonuses
+
+## Dependency note
+
+The only Go dependency is `github.com/lib/pq`. Run `go mod tidy` once (needs
+network) to fetch it and generate `go.sum` before building.
+
+## Quick start
+
+```sh
+go mod tidy                       # fetch lib/pq, write go.sum
+
+npm install @electric-sql/pglite @electric-sql/pglite-socket
+node db/db.mjs                    # start PGlite with the test data; leave running
+
+# in a second terminal:
+(cd web && npm install && npm run build)
+export DATABASE_URL="postgres://app@localhost:5432/postgres?sslmode=disable"
+
+go run ./cmd/risk-monitor         # open http://localhost:8080
+```
+
+## Validate
+
+```sh
+go vet ./...
+go test ./...
+```
+
+This branch has no test files yet; they start in Lesson 6.
+
+> The test data is made up. Before pointing this at real data, mask names and
+> card numbers — the rows are sent to the model.

@@ -1,0 +1,19 @@
+# Go build output
+/risk-monitor
+*.exe
+*.test
+# Node
+web/node_modules/
+/node_modules/
+/package.json
+/package-lock.json
+web/dist/
+web/package-lock.json
+# Your keys
+.env
+# PGlite data and agent runtime files
+/data/
+*.tmp
+memory.json
+reports.json
+sessions.json

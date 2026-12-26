@@ -81,16 +81,19 @@ func (c Case) goal() string {
 }
 
 type Investigator struct {
-	Model   harness.Model
-	DB      tools.DB
-	Rules   harness.Tool // runs your saved SQL rules
-	Memory  *Memory
-	Skills  string
-	Approve func(string, json.RawMessage) bool
-	Hold    func(account, reason string) error
-	Log     func(string, ...any)
-	Sandbox bool                // run the whole agent in a container
-	OnEvent func(harness.Event) // Bonus: report each step
+	Model    harness.Model
+	DB       tools.DB
+	Rules    harness.Tool // runs your saved SQL rules
+	Memory   *Memory
+	Skills   string
+	Approve  func(string, json.RawMessage) bool
+	Hold     func(account, reason string) error
+	Log      func(string, ...any)
+	Sandbox  bool                               // run the whole agent in a container
+	OnEvent  func(harness.Event)                // Bonus: report each step
+	OnHelper func(name string, e harness.Event) // report each step of a helper
+
+	draft *draft // the report that helpers write together; nil when there are no helpers
 }
 
 // policy says what each tool may do. The agent runs with it, and the page shows it.
@@ -98,21 +101,27 @@ var policy = harness.Policy{
 	"load_skill": harness.Allow, "describe_table": harness.Allow, "run_sql": harness.Allow, "run_rule": harness.Allow,
 	"past_findings": harness.Allow, "submit_report": harness.Allow, "note": harness.Allow, "finish_step": harness.Allow,
 	"crypto_price": harness.Allow, "exchange_rate": harness.Allow,
-	"check_later": harness.Allow, "request_hold": harness.Ask,
+	"check_later": harness.Allow, "ask_helpers": harness.Allow, "request_hold": harness.Ask,
 }
 
 // Investigate does one job and returns its checked report.
 func (inv Investigator) Investigate(ctx context.Context, c Case) (*Report, error) {
 	var report *Report
 	var extra []harness.Tool
+	goal := c.goal()
 	if c.Later != nil {
 		extra = append(extra, laterTool(c.Later))
+	}
+	if c.Event == "" { // an event is about one account, so there is nothing to split
+		inv.draft = &draft{}
+		extra = append(extra, inv.helperTool(c.window()))
+		goal += helpGoal
 	}
 	agent, err := inv.agent(func(r Report) { report = &r }, extra...)
 	if err != nil {
 		return nil, err
 	}
-	if _, err := inv.run(ctx, agent, c.goal()); err != nil {
+	if _, err := inv.run(ctx, agent, goal); err != nil {
 		return nil, err
 	}
 	if c.Talk != nil {
@@ -143,7 +152,7 @@ func (inv Investigator) agent(done func(Report), extra ...harness.Tool) (*harnes
 		},
 	}
 	kit := append(tools.DBTools(inv.DB), inv.Rules, skill, hold)
-	kit = append(kit, reportTools(inv.DB, inv.Memory, done)...)
+	kit = append(kit, reportTools(inv.DB, inv.Memory, inv.draft, done)...)
 	kit = append(kit, extra...)
 	for _, h := range tools.HTTPTools {
 		kit = append(kit, h.Tool())
@@ -164,7 +173,7 @@ func (inv Investigator) run(ctx context.Context, agent *harness.Agent, goal stri
 	if !inv.Sandbox {
 		return agent.Run(ctx, goal)
 	}
-	if err := sandbox.Run(ctx, agent, inv.DB, goal, inv.OnEvent); err != nil {
+	if err := sandbox.Run(ctx, agent, inv.DB, goal, agent.OnEvent); err != nil {
 		return "", err
 	}
 	return agent.History[len(agent.History)-1].Text, nil

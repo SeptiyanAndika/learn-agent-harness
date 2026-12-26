@@ -3,10 +3,12 @@ package main
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"io"
 	"log"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -38,6 +40,16 @@ func demo(ctx context.Context, db *sql.DB, which string) error {
 			return err
 		}
 		return tell(ctx, account)
+	}
+	if size, ok := strings.CutPrefix(which, "many"); ok {
+		n := 20
+		if size = strings.TrimSpace(size); size != "" {
+			var err error
+			if n, err = strconv.Atoi(size); err != nil || n < 1 || n > 200 {
+				return errors.New("write a number from 1 to 200, such as: demo many 60")
+			}
+		}
+		return many(exec, n)
 	}
 	if which == "school" {
 		// Every time you run this, a month has passed: the old fees move back 30 days.
@@ -73,6 +85,41 @@ func demo(ctx context.Context, db *sql.DB, which string) error {
 	}
 	log.Printf("6700 left %s", mule)
 	return tell(ctx, mule)
+}
+
+// many adds accounts with five different stories to the hour of the test data.
+// Two of every five are fraud: the mules and the card testers. It wakes nobody, so you ask.
+func many(exec func(string, ...any) error, count int) error {
+	const start = "'2026-12-01 10:03+00'::timestamptz"
+	for i := range count {
+		id := fmt.Sprintf("A-6%03d", i+1)
+		kind, opened := "personal", "2026-11-29 08:00+00"
+		var rows string // columns: kind, amt, state, counterparty, occurred_at
+		switch i % 5 {
+		case 0: // FRAUD: a mule, the money leaves at once
+			rows = fmt.Sprintf(`SELECT 'deposit', %d, 'settled', 'S-%s-'||n, %s + n * interval '1 minute' FROM generate_series(1,12) n
+				UNION ALL SELECT 'withdrawal', %d, 'settled', 'B-%s', '2026-12-01 10:22+00'`, 400+i, id, start, 12*(400+i)-90, id)
+		case 1: // innocent: a shop
+			kind, opened = "merchant", "2023-04-02 09:00+00"
+			rows = fmt.Sprintf(`SELECT 'deposit', 9 + n * 7 %% 40, 'settled', 'C-%s-'||n, %s + n * interval '2 minutes' FROM generate_series(1,16) n`, id, start)
+		case 2: // FRAUD: tests stolen cards
+			rows = fmt.Sprintf(`SELECT 'payment', 1, CASE WHEN n %% 7 = 0 THEN 'settled' ELSE 'declined' END, 'M-%s-'||n, %s + n * interval '15 seconds' FROM generate_series(1,24) n`, id, start)
+		case 3: // innocent: a payroll, the same as last month
+			kind, opened = "business", "2022-08-15 09:00+00"
+			rows = fmt.Sprintf(`SELECT 'payment', 1500 + n, 'settled', 'E-%s-'||n, %s - m * interval '1 month' + n * interval '5 seconds' FROM generate_series(1,18) n, generate_series(0,1) m`, id, start)
+		case 4: // innocent: a sports club, the same fee from the same members every month
+			opened = "2021-03-10 09:00+00"
+			rows = fmt.Sprintf(`SELECT 'deposit', 25, 'settled', 'MEMBER-%s-'||n, %s - m * interval '1 month' + n * interval '3 minutes' FROM generate_series(1,12) n, generate_series(0,3) m`, id, start)
+		}
+		if err := exec(`INSERT INTO accounts VALUES ('%s', '%s', 'D-%s', '%s')`, id, kind, id, opened); err != nil {
+			return fmt.Errorf("%w (you can add them only once; restart the database to start again)", err)
+		}
+		if err := exec(`INSERT INTO transactions (acct_id, kind, amt, state, counterparty, occurred_at) SELECT '%s', x.* FROM (%s) x`, id, rows); err != nil {
+			return err
+		}
+	}
+	log.Printf("added A-6001 to A-6%03[1]d. Now ask: Check the accounts A-6001 to A-6%03[1]d for too many deposits and too many payments. Report every account.", count)
+	return nil
 }
 
 // tell is what your payment code does after it saves a payment.

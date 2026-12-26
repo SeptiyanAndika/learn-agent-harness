@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"risk-monitor/internal/alerts"
-	"risk-monitor/internal/harness"
 	"risk-monitor/internal/investigation"
 )
 
@@ -120,7 +119,7 @@ func (r *Runner) Propose(ctx context.Context, sess *Session, ask, say string) {
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
 	defer cancel()
 	inv := r.Investigator
-	inv.OnEvent = func(e harness.Event) { r.Sessions.step(sess, e) }
+	r.Sessions.watch(&inv, sess)
 	c := investigation.Case{Ask: ask, Tables: investigation.Tables, From: alerts.WindowFrom, To: alerts.WindowTo, Talk: sess.talk}
 	plan, questions, err := inv.Propose(ctx, c, sess.Plan, say)
 	switch {
@@ -145,7 +144,7 @@ func (r *Runner) Follow(ctx context.Context, sess *Session) {
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
 	defer cancel()
 	inv := r.Investigator
-	inv.OnEvent = func(e harness.Event) { r.Sessions.step(sess, e) }
+	r.Sessions.watch(&inv, sess)
 	report, err := inv.Follow(ctx, sess.talk, *sess.Plan, func(p investigation.Plan) { r.Sessions.setPlan(sess, p) })
 	if err != nil {
 		r.Investigator.Log("plan failed: %v", err)

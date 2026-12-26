@@ -1,3 +1,5 @@
+import { group } from './group.js'
+
 // What the agent did, in plain words. The input is model output, so we read it
 // carefully and React shows every value as text, never as HTML.
 export function label(step) {
@@ -10,24 +12,35 @@ export function label(step) {
     case 'run_sql': return ['Wrote and ran SQL', input.sql]
     case 'run_cli': return ['Ran a command', input.command]
     case 'past_findings': return ['Checked memory', input.subject]
+    case 'ask_helpers': return [step.isError ? 'Helpers: sent back' : step.output?.startsWith('These cases are now in the shared report') ? 'The helpers wrote their part of the report' : 'The helpers answered', '']
+    case 'write_findings': return [step.isError ? 'Findings: sent back' : 'Wrote into the shared report', Array.isArray(input.findings) ? input.findings.map(f => f?.subject).join(' · ') : '']
     case 'check_later': return [step.isError ? 'Second look: refused' : `Wants to look again in ${input.minutes} minutes`, input.why]
     case 'note': return [step.isError ? 'Note: sent back' : `Noted a${input.kind === 'idea' ? 'n' : ''} ${input.kind}`, input.text]
     case 'request_hold': return ['Asked to hold an account', input.account]
     case 'ask_person': return [step.isError ? 'Questions: sent back' : 'Asked you', Array.isArray(input.questions) ? input.questions.map(q => q?.text).join(' · ') : '']
     case 'submit_plan': return ['Wrote a plan', Array.isArray(input.steps) ? input.steps.join(' · ') : '']
     case 'finish_step': return [step.isError ? 'Step: sent back' : `${input.status === 'skipped' ? 'Skipped' : 'Finished'} step ${input.step}`, input.why]
-    case 'submit_report': return [step.isError ? 'Review: sent back' : 'Review: accepted', '']
+    case 'submit_report': return [step.isError ? 'Report: sent back' : 'Report: accepted', '']
     default: return [step.tool, step.input]
   }
 }
 
-const SAID = { ask: 'You asked', plan: 'You approved the plan', answer: 'The agent answered', error: 'No answer' }
+const SAID = { task: 'The task', ask: 'You asked', plan: 'You approved the plan', answer: 'The agent answered', error: 'No answer' }
 
-export default function Timeline({ session }) {
+function Steps({ steps, children }) {
   return (
-    <div className="card timeline">
       <ol>
-        {session.steps.map((step, i) => {
+        {group(steps).map((step, i) => {
+          if (step.name) {
+            return (
+              <li key={i} className="helper">
+                <details>
+                  <summary><b>{step.name}</b> <span className="ms">{step.steps.length} steps</span></summary>
+                  <Steps steps={step.steps.map(s => ({ ...s, by: '' }))} />
+                </details>
+              </li>
+            )
+          }
           if (step.kind === 'think') {
             return <li key={i} className="think"><b>Thinking</b><p>{step.text}</p></li>
           }
@@ -50,8 +63,17 @@ export default function Timeline({ session }) {
             </li>
           )
         })}
-        {session.status === 'running' && <li className="running"><b>Working…</b></li>}
+        {children}
       </ol>
+  )
+}
+
+export default function Timeline({ session }) {
+  return (
+    <div className="card timeline">
+      <Steps steps={session.steps}>
+        {session.status === 'running' && <li className="running"><b>Working…</b></li>}
+      </Steps>
     </div>
   )
 }

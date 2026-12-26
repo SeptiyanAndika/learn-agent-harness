@@ -16,9 +16,16 @@ func TestPageReadsACopy(t *testing.T) {
 	s := &Sessions{}
 	sess := s.begin("x", "x")
 	before := s.All()[0]
-	s.step(sess, harness.Event{Kind: "think", Text: "later"})
+	s.step(sess, "", harness.Event{Kind: "think", Text: "later"})
 	if len(before.Steps) != 0 || len(s.All()[0].Steps) != 1 {
 		t.Fatal("the page must read a copy")
+	}
+	inv := investigation.Investigator{}
+	s.watch(&inv, sess)
+	inv.OnEvent(harness.Event{Kind: "exec", Tool: "run_sql"})
+	inv.OnHelper("Helper 1", harness.Event{Kind: "exec", Tool: "run_sql"})
+	if got := s.All()[0].Steps; got[1].By != "" || got[2].By != "Helper 1" {
+		t.Fatal("the page must know who did a step", got)
 	}
 }
 

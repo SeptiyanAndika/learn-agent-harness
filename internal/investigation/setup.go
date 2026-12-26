@@ -28,6 +28,7 @@ type ToolInfo struct {
 	ChatOnly    bool   `json:"chatOnly"`   // only when a person continues a session
 	PlanOnly    bool   `json:"planOnly"`   // only in plan mode
 	EventOnly   bool   `json:"eventOnly"`  // only when an event woke the agent
+	CheckOnly   bool   `json:"checkOnly"`  // not in a chat, a plan or after an event
 	Planning    bool   `json:"planning"`   // also before a person approves the plan
 }
 
@@ -69,6 +70,8 @@ func (inv Investigator) Setup() (Setup, error) {
 	}
 	later := laterTool(nil)
 	s.Tools = append(s.Tools, ToolInfo{Name: later.Name, Description: later.Description, Permission: permission(later.Name), EventOnly: true})
+	help := inv.helperTool("")
+	s.Tools = append(s.Tools, ToolInfo{Name: help.Name, Description: help.Description, Permission: permission(help.Name), CheckOnly: true})
 	return s, nil
 }
 

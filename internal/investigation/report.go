@@ -26,6 +26,7 @@ type Finding struct {
 	Verdict  string     `json:"verdict"`
 	Reason   string     `json:"reason"`
 	Evidence []Evidence `json:"evidence"`
+	By       string     `json:"by,omitempty"` // the helper that wrote it; only your code sets this
 }
 
 type Report struct {
@@ -151,9 +152,8 @@ func (m *Memory) Past(subject string) ([]string, error) {
 	return append(out[max(0, len(out)-5):], said...), err
 }
 
-// reportTools returns the memory and report tools. done receives a report only
-// after its numbers have been checked.
-func reportTools(db tools.DB, mem *Memory, done func(Report)) []harness.Tool {
+// findingsSchema is what a report looks like, for the main agent and for a helper that writes.
+func findingsSchema() map[string]any {
 	evidence := harness.Object(map[string]any{
 		"claim": harness.Text("what this number shows"),
 		"sql":   harness.Text("a SELECT that returns exactly one number; use fixed timestamps, never now()"),
@@ -165,6 +165,12 @@ func reportTools(db tools.DB, mem *Memory, done func(Report)) []harness.Tool {
 		"reason":   harness.Text("one or two sentences"),
 		"evidence": map[string]any{"type": "array", "items": evidence},
 	})
+	return harness.Object(map[string]any{"findings": map[string]any{"type": "array", "items": finding}})
+}
+
+// reportTools returns the memory and report tools. done receives a report only
+// after its numbers have been checked. The cases that helpers wrote are already in d.
+func reportTools(db tools.DB, mem *Memory, d *draft, done func(Report)) []harness.Tool {
 	return []harness.Tool{{
 		Name:        "past_findings",
 		Description: "Earlier verdicts for one account or device, and what a person said about them. Context only: always check the current data.",
@@ -184,14 +190,23 @@ func reportTools(db tools.DB, mem *Memory, done func(Report)) []harness.Tool {
 	}, {
 		Name:        "submit_report",
 		Description: "Submit one finding per case, including cleared ones. Every number is checked against the database.",
-		Schema:      harness.Object(map[string]any{"findings": map[string]any{"type": "array", "items": finding}}),
+		Schema:      findingsSchema(),
 		Run: func(ctx context.Context, in json.RawMessage) (string, error) {
 			r := Report{Time: time.Now().UTC()}
 			if err := json.Unmarshal(in, &r); err != nil {
 				return "", err
 			}
+			for i := range r.Findings {
+				r.Findings[i].By = ""
+			}
+			r.Findings = d.merge(r.Findings)
 			if err := verify(ctx, db, r); err != nil {
 				return "", fmt.Errorf("report rejected, fix and submit again:\n%w", err)
+			}
+			d.keep(r.Findings)
+			var err error
+			if r.Findings, err = d.complete(r.Findings); err != nil {
+				return "", err
 			}
 			if err := mem.Save(r); err != nil {
 				return "", err

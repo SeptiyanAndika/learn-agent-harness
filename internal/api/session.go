@@ -13,13 +13,14 @@ import (
 // Step is one thing the agent did, in order. The page shows these as a timeline.
 type Step struct {
 	At      time.Time `json:"at"`
-	Kind    string    `json:"kind"` // "think" or "exec"; Bonus: "ask", "answer", "plan" or "error"
+	Kind    string    `json:"kind"` // "think" or "exec"; Bonus: "ask", "answer", "plan" or "error"; "task" for a helper
 	Text    string    `json:"text,omitempty"`
 	Tool    string    `json:"tool,omitempty"`
 	Input   string    `json:"input,omitempty"`
 	Output  string    `json:"output,omitempty"`
 	IsError bool      `json:"isError,omitempty"`
 	Millis  int64     `json:"millis,omitempty"`
+	By      string    `json:"by,omitempty"` // the helper that did it; empty for the main agent
 }
 
 // Session is one run of the agent, with every step it took.
@@ -67,7 +68,7 @@ func (s *Sessions) begin(scenario, title string) *Session {
 }
 
 // step records one event. It never trusts the size of model output.
-func (s *Sessions) step(sess *Session, e harness.Event) {
+func (s *Sessions) step(sess *Session, by string, e harness.Event) {
 	cut := func(t string) string {
 		if len(t) > 2000 {
 			return strings.ToValidUTF8(t[:2000], "") + "…"
@@ -78,8 +79,15 @@ func (s *Sessions) step(sess *Session, e harness.Event) {
 	defer s.mu.Unlock()
 	sess.Steps = append(sess.Steps, Step{
 		At: time.Now().UTC(), Kind: e.Kind, Text: cut(e.Text), Tool: e.Tool,
-		Input: cut(string(e.Input)), Output: cut(e.Output), IsError: e.IsError, Millis: e.Millis,
+		Input: cut(string(e.Input)), Output: cut(e.Output), IsError: e.IsError, Millis: e.Millis, By: by,
 	})
+}
+
+// watch writes down every step of the agent and its helpers. Helpers work at the
+// same time, and step has a lock.
+func (s *Sessions) watch(inv *investigation.Investigator, sess *Session) {
+	inv.OnEvent = func(e harness.Event) { s.step(sess, "", e) }
+	inv.OnHelper = func(name string, e harness.Event) { s.step(sess, name, e) }
 }
 
 func (s *Sessions) finish(sess *Session, r *investigation.Report, err error) {

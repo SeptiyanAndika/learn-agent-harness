@@ -19,9 +19,10 @@ export function buildGraph(session, only = '') {
     }
   }
   add('start', null, { kind: 'start', text: session.title })
+  const steps = session.steps.filter(s => !s.by) // the graph shows the main agent, not its helpers
 
   // The notes the harness accepted, in the order the agent made them.
-  for (const step of session.steps) {
+  for (const step of steps) {
     if (step.tool !== 'note' || step.isError) continue
     const note = read(step.input)
     const from = note?.kind === 'case' ? 'start' : 'n:' + note?.from
@@ -31,7 +32,7 @@ export function buildGraph(session, only = '') {
   }
 
   // What the agent remembered about a case.
-  for (const step of session.steps) {
+  for (const step of steps) {
     if (step.tool !== 'past_findings' || step.isError) continue
     const id = 'n:' + read(step.input)?.subject
     const past = read(step.output)

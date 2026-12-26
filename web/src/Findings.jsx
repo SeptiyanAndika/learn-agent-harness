@@ -6,6 +6,7 @@ export default function Findings({ findings }) {
     <div key={f.subject} className={`finding ${f.verdict}`}>
       <b>{f.subject}: {f.verdict.replace('_', ' ')}</b>
       <div>{f.reason}</div>
+      {f.by && <small className="by">Written by {f.by}, accepted by the main agent</small>}
       <details>
         <summary>Checked numbers ({f.evidence.length})</summary>
         {f.evidence.map((e, i) => (

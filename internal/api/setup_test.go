@@ -57,7 +57,9 @@ func TestThePageShowsTheRealTools(t *testing.T) {
 		if tool.PlanOnly || tool.EventOnly { // plan_test.go and events_test.go look at these
 			continue
 		}
-		chat = append(chat, tool.Name)
+		if !tool.CheckOnly {
+			chat = append(chat, tool.Name)
+		}
 		if !tool.ChatOnly {
 			check = append(check, tool.Name)
 		}
@@ -68,7 +70,8 @@ func TestThePageShowsTheRealTools(t *testing.T) {
 	scan := investigation.Scan{Scenario: "rapid-deposit", Title: "Too many deposits"}
 	r.Begin(scan.Scenario)
 	r.Run(t.Context(), scan)
-	if !slices.Equal(model.tools, check) {
+	slices.Sort(check) // the page lists ask_helpers last
+	if got := slices.Sorted(slices.Values(model.tools)); !slices.Equal(got, check) {
 		t.Fatal("a check had other tools than the page shows", model.tools, check)
 	}
 	sess, err := r.Sessions.question(r.Sessions.All()[0].ID, "Why?")

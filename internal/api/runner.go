@@ -74,7 +74,7 @@ func (r *Runner) Run(ctx context.Context, scan investigation.Scan) Job {
 	var sess *Session
 	if r.Sessions != nil {
 		sess = r.Sessions.begin(scan.Scenario, scan.Title)
-		inv.OnEvent = func(e harness.Event) { r.Sessions.step(sess, e) }
+		r.Sessions.watch(&inv, sess)
 	}
 	c := investigation.Case{Scan: scan, Tables: investigation.Tables, From: alerts.WindowFrom, To: alerts.WindowTo}
 	if sess != nil {
@@ -114,7 +114,7 @@ func (r *Runner) once(ctx context.Context, inv investigation.Investigator, c inv
 	var sess *Session
 	if r.Sessions != nil {
 		sess = r.Sessions.begin(c.Scan.Scenario, c.Scan.Title)
-		inv.OnEvent = func(e harness.Event) { r.Sessions.step(sess, e) }
+		r.Sessions.watch(&inv, sess)
 		c.Talk = sess.talk
 	}
 	report, err := inv.Investigate(ctx, c)

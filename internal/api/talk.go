@@ -9,7 +9,6 @@ import (
 	"strings"
 	"time"
 
-	"risk-monitor/internal/harness"
 	"risk-monitor/internal/investigation"
 )
 
@@ -91,7 +90,7 @@ func (r *Runner) Discuss(ctx context.Context, sess *Session, question string) {
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
 	defer cancel()
 	inv := r.Investigator
-	inv.OnEvent = func(e harness.Event) { r.Sessions.step(sess, e) }
+	r.Sessions.watch(&inv, sess)
 	text, report, err := inv.Discuss(ctx, sess.talk, question)
 	if err != nil {
 		r.Investigator.Log("question failed: %v", err)

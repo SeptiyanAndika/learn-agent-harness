@@ -1,6 +1,6 @@
 // Turns one session into boxes and arrows. No React here, so it is easy to test.
-const COLUMN = 260
-const ROW = 84
+const COLUMN = 310
+const ROW = 104
 const MANY = 3
 const DETAIL = new Set(['idea', 'fact', 'memory'])
 
@@ -68,6 +68,15 @@ export function buildGraph(session, only = '') {
   }
   place(boxes)
   return { boxes: [...boxes.values()], arrows, brief: cases.length > MANY }
+}
+
+// What an arrow means, from the kinds of the two boxes it connects.
+export function meaning(from, to) {
+  if (to === 'case') return 'leads to'
+  if (to === 'idea') return from === 'fact' ? 'raised' : 'tested'
+  if (to === 'fact') return 'found'
+  if (to === 'memory') return 'remembers'
+  return from === 'case' ? 'verdict' : 'supports'
 }
 
 // The subjects of all cases, for the buttons above the graph.

@@ -11,27 +11,46 @@ import (
 	"risk-monitor/internal/harness"
 )
 
-// SkillTool reads skills/<name>/SKILL.md. The model always sees each name and
+// Skill is one playbook: skills/<name>/SKILL.md.
+type Skill struct {
+	Name        string `json:"name"`
+	Description string `json:"description"` // line 1 of the file
+	Text        string `json:"text"`        // the whole file
+}
+
+// Skills reads every playbook in the folder.
+func Skills(dir string) ([]Skill, error) {
+	files, err := filepath.Glob(filepath.Join(dir, "*", "SKILL.md"))
+	if err != nil {
+		return nil, err
+	}
+	var all []Skill
+	for _, f := range files {
+		raw, err := os.ReadFile(f)
+		if err != nil {
+			return nil, err
+		}
+		first, _, _ := strings.Cut(string(raw), "\n")
+		all = append(all, Skill{filepath.Base(filepath.Dir(f)), strings.TrimPrefix(first, "description: "), string(raw)})
+	}
+	if len(all) == 0 {
+		return nil, fmt.Errorf("no skills found in %s", dir)
+	}
+	return all, nil
+}
+
+// SkillTool lets the model load a skill. It always sees each name and
 // description, and loads the full text only when it needs it.
 func SkillTool(dir string) (harness.Tool, error) {
-	files, err := filepath.Glob(filepath.Join(dir, "*", "SKILL.md"))
+	all, err := Skills(dir)
 	if err != nil {
 		return harness.Tool{}, err
 	}
 	bodies := map[string]string{}
 	menu := "Load a fraud playbook by name. Available:"
-	for _, f := range files {
-		raw, err := os.ReadFile(f)
-		if err != nil {
-			return harness.Tool{}, err
-		}
-		name := filepath.Base(filepath.Dir(f))
-		first, _, _ := strings.Cut(string(raw), "\n") // line 1 is the description
-		bodies[name] = string(raw)
-		menu += "\n- " + name + ": " + strings.TrimPrefix(first, "description: ")
-	}
-	if len(bodies) == 0 {
-		return harness.Tool{}, fmt.Errorf("no skills found in %s", dir)
+	for _, s := range all {
+		bodies[s.Name] = s.Text
+		menu += "\n- " + s.Name + ": " + s.Description
 	}
 	return harness.Tool{
 		Name: "load_skill", Description: menu, Keep: true,

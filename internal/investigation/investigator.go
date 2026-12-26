@@ -69,6 +69,14 @@ type Investigator struct {
 	OnEvent func(harness.Event) // Bonus: report each step
 }
 
+// policy says what each tool may do. The agent runs with it, and the page shows it.
+var policy = harness.Policy{
+	"load_skill": harness.Allow, "describe_table": harness.Allow, "run_sql": harness.Allow, "run_rule": harness.Allow,
+	"past_findings": harness.Allow, "submit_report": harness.Allow, "note": harness.Allow,
+	"crypto_price": harness.Allow, "exchange_rate": harness.Allow,
+	"request_hold": harness.Ask,
+}
+
 // Investigate does one job and returns its checked report.
 func (inv Investigator) Investigate(ctx context.Context, c Case) (*Report, error) {
 	var report *Report
@@ -117,12 +125,7 @@ func (inv Investigator) agent(done func(Report), extra ...harness.Tool) (*harnes
 	}
 	return &harness.Agent{
 		Model: inv.Model, System: investigatorPrompt, Tools: kit, MaxTurns: 30, Log: inv.Log,
-		Allow: harness.Policy{
-			"load_skill": harness.Allow, "describe_table": harness.Allow, "run_sql": harness.Allow, "run_rule": harness.Allow,
-			"past_findings": harness.Allow, "submit_report": harness.Allow, "note": harness.Allow,
-			"crypto_price": harness.Allow, "exchange_rate": harness.Allow,
-			"request_hold": harness.Ask,
-		}.Check(inv.Approve),
+		Allow:   policy.Check(inv.Approve),
 		Trim:    harness.TrimTo(60_000),
 		OnEvent: inv.OnEvent,
 	}, nil

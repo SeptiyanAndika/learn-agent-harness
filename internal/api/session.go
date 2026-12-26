@@ -13,7 +13,7 @@ import (
 // Step is one thing the agent did, in order. The page shows these as a timeline.
 type Step struct {
 	At      time.Time `json:"at"`
-	Kind    string    `json:"kind"` // "think" or "exec"; Bonus: "ask", "answer" or "error"
+	Kind    string    `json:"kind"` // "think" or "exec"; Bonus: "ask", "answer", "plan" or "error"
 	Text    string    `json:"text,omitempty"`
 	Tool    string    `json:"tool,omitempty"`
 	Input   string    `json:"input,omitempty"`
@@ -27,11 +27,14 @@ type Session struct {
 	ID       string                  `json:"id"`
 	Scenario string                  `json:"scenario"`
 	Title    string                  `json:"title"`
-	Status   string                  `json:"status"` // running, done or failed
+	Status   string                  `json:"status"` // running, done or failed; Bonus: waiting, for a person
 	Started  time.Time               `json:"started"`
 	Steps    []Step                  `json:"steps"`
 	Count    int                     `json:"count"` // all steps, so the page knows when to load them again
 	Verdicts []investigation.Finding `json:"verdicts,omitempty"`
+	Plan     *investigation.Plan     `json:"plan,omitempty"` // Bonus: only in plan mode
+	// Bonus: what the agent wants to know before it plans
+	Questions []investigation.Question `json:"questions,omitempty"`
 
 	talk  *investigation.Talk // Bonus: lets a person continue the conversation
 	asked int
@@ -118,7 +121,7 @@ func (s *Sessions) Brief() []*Session {
 				steps = append(steps, st)
 			}
 		}
-		sess.Steps, sess.Verdicts = steps, nil
+		sess.Steps, sess.Verdicts, sess.Plan, sess.Questions = steps, nil, nil, nil
 	}
 	return out
 }

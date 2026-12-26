@@ -34,6 +34,8 @@ func (s *Sessions) question(id, text string) (*Session, error) {
 			continue
 		case sess.Status == "running":
 			return nil, errWorking
+		case sess.Status == "waiting":
+			return nil, errors.New("the agent is waiting for you: answer its questions or approve the plan first")
 		case sess.Status == "failed":
 			return nil, errors.New("this run failed, so there is nothing to continue")
 		case sess.asked >= maxQuestions:

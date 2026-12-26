@@ -33,11 +33,16 @@ type Case struct {
 	Talk     *Talk // Bonus: keeps the conversation, so a person can continue it
 }
 
+// window is the part of the data that the app lets the agent look at.
+func (c Case) window() string {
+	return fmt.Sprintf("Tables: %s\nWindow: from %s up to, not including, %s",
+		strings.Join(c.Tables, ", "), c.From.Format(time.RFC3339), c.To.Format(time.RFC3339))
+}
+
 // goal is the first message the agent gets. A sweep lists every skill, so one
 // agent loads several; a single scan names just one.
 func (c Case) goal() string {
-	window := fmt.Sprintf("Tables: %s\nWindow: from %s up to, not including, %s",
-		strings.Join(c.Tables, ", "), c.From.Format(time.RFC3339), c.To.Format(time.RFC3339))
+	window := c.window()
 	if c.Ask != "" {
 		// A person's words set the goal, not the powers. The tables, the
 		// read-only tools, the window and the checks are still fixed below.
@@ -72,7 +77,7 @@ type Investigator struct {
 // policy says what each tool may do. The agent runs with it, and the page shows it.
 var policy = harness.Policy{
 	"load_skill": harness.Allow, "describe_table": harness.Allow, "run_sql": harness.Allow, "run_rule": harness.Allow,
-	"past_findings": harness.Allow, "submit_report": harness.Allow, "note": harness.Allow,
+	"past_findings": harness.Allow, "submit_report": harness.Allow, "note": harness.Allow, "finish_step": harness.Allow,
 	"crypto_price": harness.Allow, "exchange_rate": harness.Allow,
 	"request_hold": harness.Ask,
 }

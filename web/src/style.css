@@ -41,7 +41,7 @@ main > header > p { color: var(--dim); margin-top: 2px; }
 .status { --c: var(--dim); color: var(--c); background: color-mix(in srgb, var(--c) 9%, #fff); border-color: color-mix(in srgb, var(--c) 28%, #fff); }
 .status::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
 .status.running { --c: #1d4fd0; } .status.done, .status.cleared, .status.allow { --c: var(--green); }
-.status.failed, .status.suspicious, .status.deny { --c: var(--red); } .status.needs_review, .status.ask { --c: var(--amber); }
+.status.failed, .status.suspicious, .status.deny { --c: var(--red); } .status.needs_review, .status.ask, .status.waiting { --c: var(--amber); }
 .tabs { display: inline-flex; flex-wrap: wrap; gap: 2px; background: var(--soft); border-radius: 10px; padding: 4px; }
 main > header .tabs { margin-top: 12px; } .body > .tabs, .body div > .tabs { margin-bottom: 14px; }
 .tabs a, .tabs button { padding: 5px 14px; border: 0; border-radius: 7px; background: none; color: #454f5c; text-decoration: none; font-weight: 500; }
@@ -71,6 +71,18 @@ dl { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 8px 14px; 
 .ask textarea { width: 100%; margin-top: 10px; padding: 10px 12px; border: 1px solid #c9ced6; border-radius: 9px; font: inherit; resize: vertical; }
 .askrow { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 10px; }
 .askrow input { width: 68px; margin: 0 4px; padding: 6px 8px; border: 1px solid #c9ced6; border-radius: 8px; font: inherit; } .askmsg { margin-top: 8px; } .askmsg:empty { display: none; }
+
+.check1 { display: flex; align-items: flex-start; gap: 9px; margin-top: 10px; } .check1 input { margin: 4px 0 0; width: 16px; height: 16px; flex: none; }
+
+.plan { max-width: 860px; margin-bottom: 12px; } .plan ol { margin: 12px 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 8px; }
+.plan li { display: flex; align-items: flex-start; gap: 10px; counter-increment: step; } .plan li::before { content: counter(step); color: var(--dim); min-width: 14px; line-height: 24px; }
+.plan li:has(input) { align-items: center; } .plan li > svg { flex: none; margin-top: 3px; color: var(--dim); } .plan li.done > svg { color: var(--green); } .plan li.skipped > svg, .plan li small { color: var(--amber); }
+.plan li span { min-width: 0; overflow-wrap: anywhere; } .plan li small { display: block; }
+.plan input { flex: 1 1 200px; min-width: 0; padding: 7px 11px; border: 1px solid #c9ced6; border-radius: 9px; font: inherit; }
+.planrow { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; } .plan form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; border-top: 1px solid var(--line); padding-top: 14px; }
+
+.questions fieldset { border: 0; margin: 16px 0; padding: 0; display: grid; gap: 7px; } .questions legend { font-weight: 600; margin-bottom: 7px; padding: 0; }
+.questions label { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; } .questions input[type=radio] { flex: none; width: 16px; height: 16px; margin: 0; }
 
 .timeline ol { list-style: none; margin: 0; padding: 0; }
 .timeline li { border-left: 2px solid var(--line); margin-left: 6px; padding: 7px 0 7px 18px; position: relative; }

@@ -12,12 +12,15 @@ export function label(step) {
     case 'past_findings': return ['Checked memory', input.subject]
     case 'note': return [step.isError ? 'Note: sent back' : `Noted a${input.kind === 'idea' ? 'n' : ''} ${input.kind}`, input.text]
     case 'request_hold': return ['Asked to hold an account', input.account]
+    case 'ask_person': return [step.isError ? 'Questions: sent back' : 'Asked you', Array.isArray(input.questions) ? input.questions.map(q => q?.text).join(' · ') : '']
+    case 'submit_plan': return ['Wrote a plan', Array.isArray(input.steps) ? input.steps.join(' · ') : '']
+    case 'finish_step': return [step.isError ? 'Step: sent back' : `${input.status === 'skipped' ? 'Skipped' : 'Finished'} step ${input.step}`, input.why]
     case 'submit_report': return [step.isError ? 'Review: sent back' : 'Review: accepted', '']
     default: return [step.tool, step.input]
   }
 }
 
-const SAID = { ask: 'You asked', answer: 'The agent answered', error: 'No answer' }
+const SAID = { ask: 'You asked', plan: 'You approved the plan', answer: 'The agent answered', error: 'No answer' }
 
 export default function Timeline({ session }) {
   return (

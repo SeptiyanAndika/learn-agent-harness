@@ -26,6 +26,8 @@ type ToolInfo struct {
 	Description string `json:"description"`
 	Permission  string `json:"permission"` // allow, ask or deny
 	ChatOnly    bool   `json:"chatOnly"`   // only when a person continues a session
+	PlanOnly    bool   `json:"planOnly"`   // only in plan mode
+	Planning    bool   `json:"planning"`   // also before a person approves the plan
 }
 
 // Setup builds the real agent and describes it. A list written by hand would be
@@ -55,6 +57,13 @@ func (inv Investigator) Setup() (Setup, error) {
 		s.Tools = append(s.Tools, ToolInfo{
 			Name: t.Name, Description: t.Description, Permission: permission(t.Name),
 			ChatOnly: !slices.ContainsFunc(check.Tools, func(c harness.Tool) bool { return c.Name == t.Name }),
+			Planning: planPolicy[t.Name] == harness.Allow,
+		})
+	}
+	for _, t := range []harness.Tool{askTool(nil), planTool(nil), stepTool(nil, nil)} {
+		s.Tools = append(s.Tools, ToolInfo{
+			Name: t.Name, Description: t.Description, Permission: "allow",
+			PlanOnly: true, Planning: planPolicy[t.Name] == harness.Allow,
 		})
 	}
 	return s, nil

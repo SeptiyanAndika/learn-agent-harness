@@ -2,7 +2,7 @@
 
 I learned how to build an AI agent harness, and I want to share it with you.
 Build one from scratch in Go, then put it inside a real app: 7 lessons and
-7 bonuses, one branch each. The example app is called `risk-monitor`.
+8 bonuses, one branch each. The example app is called `risk-monitor`.
 
 The companion code for **[Embed an agent harness into your product](https://andika.me/learn/agent-harness)**.
 
@@ -17,7 +17,7 @@ checks every number before you see it.
 
 ## You are here
 
-You are on `bonus-7`: **Bonus 7: Give it a dashboard**. See what it adds, before and after, in [docs/bonus-7.md](docs/bonus-7.md).
+You are on `bonus-8`: **Bonus 8: Agree on the plan first**. See what it adds, before and after, in [docs/bonus-8.md](docs/bonus-8.md).
 
 ## Branches — one per section
 
@@ -41,6 +41,7 @@ Lesson 3. `main` is the finished project (all lessons + all bonuses).
 | `bonus-5` | Continue the conversation | [guide](docs/bonus-5.md) |
 | `bonus-6` | Give the agent a pen (graph) | [guide](docs/bonus-6.md) |
 | `bonus-7` | Give it a dashboard | [guide](docs/bonus-7.md) |
+| `bonus-8` | Agree on the plan first (plan mode) | [guide](docs/bonus-8.md) |
 
 ## Folders
 

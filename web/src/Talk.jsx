@@ -15,9 +15,12 @@ const Line = ({ kind, children }) => (
 // whole investigation, with the same read-only tools and the same checks.
 export default function Talk({ session, working, onAsk, onDraw }) {
   const [text, setText] = useState('')
-  const lines = session.steps.filter(s => ['ask', 'answer', 'error'].includes(s.kind))
+  // Comments on the plan belong above the work, so hide them once it is approved.
+  const lines = session.steps.slice(session.steps.findLastIndex(s => s.kind === 'plan') + 1).filter(s => ['ask', 'answer', 'error'].includes(s.kind))
   const last = session.steps.findLast(s => s.kind === 'exec')
   const failed = session.status === 'failed'
+  const waiting = session.status === 'waiting'
+  if (waiting && !lines.length) return null
 
   async function submit(e) {
     e.preventDefault()
@@ -40,7 +43,7 @@ export default function Talk({ session, working, onAsk, onDraw }) {
         {lines.map((l, i) => <Line key={i} kind={l.kind}><p>{l.text}</p></Line>)}
         {working && <p className="busy">Working{last ? ': ' + label(last)[0].toLowerCase() : ''}…</p>}
       </div>
-      {!failed && (
+      {!failed && !waiting && (
         <form onSubmit={submit}>
           <input value={text} onChange={e => setText(e.target.value)} maxLength={1000} disabled={working}
             aria-label="Your question" placeholder={working ? 'Wait until the agent is done' : 'Ask about this session, e.g. Why did you clear it?'} />

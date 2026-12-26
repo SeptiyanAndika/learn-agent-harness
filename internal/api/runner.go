@@ -162,10 +162,21 @@ func (r *Runner) Routes(mux *http.ServeMux) {
 		var body struct {
 			Instruction string
 			EveryMin    int
+			Plan        bool // Bonus: agree on a plan first
 		}
 		if err := json.NewDecoder(io.LimitReader(req.Body, 4096)).Decode(&body); err != nil ||
 			len(strings.TrimSpace(body.Instruction)) < 4 {
 			http.Error(w, "type a short instruction", http.StatusBadRequest)
+			return
+		}
+		if body.Plan {
+			if body.EveryMin > 0 {
+				http.Error(w, "a plan needs a person to approve it, so it cannot repeat", http.StatusBadRequest)
+				return
+			}
+			sess := r.Sessions.begin("ask", Shorten(body.Instruction))
+			go r.Propose(context.Background(), sess, body.Instruction, "")
+			writeJSON(w, http.StatusAccepted, map[string]string{"status": "planning", "session": sess.ID})
 			return
 		}
 		if body.EveryMin > 0 { // repeat on a schedule, like Lesson 7 but with your words
@@ -184,6 +195,8 @@ func (r *Runner) Routes(mux *http.ServeMux) {
 		writeJSON(w, http.StatusAccepted, map[string]string{"status": "running"})
 	}))
 	mux.HandleFunc("POST /api/sessions/{id}/ask", fromApp(r.askSession))
+	mux.HandleFunc("POST /api/sessions/{id}/plan", fromApp(r.planSession))
+	mux.HandleFunc("POST /api/sessions/{id}/answers", fromApp(r.answerSession))
 	mux.HandleFunc("GET /api/watches", fromApp(func(w http.ResponseWriter, _ *http.Request) {
 		list := []WatchView{}
 		if r.Watches != nil {

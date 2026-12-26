@@ -44,6 +44,9 @@ func LoadSessions(dir string) (*Sessions, error) {
 		sess := f.Session
 		sess.talk, sess.asked = f.Talk, f.Asked
 		sess.talk.Reopen()
+		if sess.Status == "running" && (sess.Plan != nil || sess.Questions != nil) && sess.asked == 0 { // stopped before the report
+			sess.wait("The app stopped before the agent finished. Nothing is lost: try again.")
+		}
 		if sess.Status == "running" { // the app stopped in the middle
 			sess.Status = "failed"
 			if sess.talk.Ready() { // only a question was lost, so the session can go on

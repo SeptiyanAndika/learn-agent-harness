@@ -41,6 +41,13 @@ INSERT INTO transactions (acct_id,kind,amt,state,counterparty,occurred_at)
 INSERT INTO transactions (acct_id,kind,amt,state,counterparty,occurred_at)
   SELECT 'A-400'||i,'withdrawal',40*i,'settled','B-40'||i,'2026-12-01 10:10+00'::timestamptz + i * interval '7 minutes' FROM generate_series(1,4) i;
 
--- The agent's login: can read these two tables and nothing else
+-- The agent's login: can read these two tables and nothing else. It cannot read
+-- transactions.note, because customers write that. Only the tool read_notes can.
 CREATE ROLE fraud_agent LOGIN PASSWORD 'change-me';
-GRANT SELECT ON accounts, transactions TO fraud_agent;
+GRANT SELECT ON accounts TO fraud_agent;
+GRANT SELECT (txn_id, acct_id, kind, amt, state, counterparty, occurred_at) ON transactions TO fraud_agent;
+
+-- PGlite has only one login, the admin, and our app switches to fraud_agent. Without these
+-- two lines, SQL from the agent could switch back. On a real server, also log in as fraud_agent.
+REVOKE EXECUTE ON FUNCTION set_config(text, text, boolean) FROM PUBLIC;
+REVOKE USAGE ON LANGUAGE plpgsql FROM PUBLIC;

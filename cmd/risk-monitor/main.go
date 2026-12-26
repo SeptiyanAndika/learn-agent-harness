@@ -33,6 +33,7 @@ func build(db *sql.DB, model, reviewer harness.Model) investigation.Investigator
 		Reviewer: reviewer,
 		DB:       tools.Postgres{DB: db},
 		Rules:    tools.RuleTool(alerts.App{DB: db}),
+		Notes:    tools.NotesTool(db),
 		Memory:   &investigation.Memory{Path: "memory.json"},
 		Skills:   "skills",
 		Hold: func(account, reason string) error {

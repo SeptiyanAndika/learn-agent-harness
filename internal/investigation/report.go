@@ -8,6 +8,7 @@ import (
 	"math"
 	"os"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -171,7 +172,7 @@ func findingsSchema() map[string]any {
 
 // reportTools returns the memory and report tools. done receives a report only
 // after its numbers have been checked and review has seen it. The cases that helpers wrote are already in d.
-func reportTools(db tools.DB, mem *Memory, d *draft, review func(context.Context, *Report) error, done func(Report)) []harness.Tool {
+func reportTools(db tools.DB, mem *Memory, d *draft, o *outside, guard func(string, ...any), review func(context.Context, *Report) error, done func(Report)) []harness.Tool {
 	return []harness.Tool{{
 		Name:        "past_findings",
 		Description: "Earlier verdicts for one account or device, and what a person said about them. Context only: always check the current data.",
@@ -212,11 +213,17 @@ func reportTools(db tools.DB, mem *Memory, d *draft, review func(context.Context
 			for i := range r.Findings {
 				r.Findings[i].Review = nil // the model cannot write its own review
 			}
+			if changed := o.cannotClear(&r); len(changed) > 0 {
+				guard("Changed from cleared to needs review: %s.", strings.Join(changed, ", "))
+			}
 			if err := review(ctx, &r); err != nil {
 				return "", err
 			}
-			if err := mem.Save(r); err != nil {
+			if err := mem.Save(o.forMemory(r)); err != nil {
 				return "", err
+			}
+			if o.any() {
+				guard("The memory keeps the verdicts, but not the agent's reasons.")
 			}
 			done(r)
 			return "Report accepted.", nil

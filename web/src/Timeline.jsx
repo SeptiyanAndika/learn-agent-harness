@@ -12,6 +12,7 @@ export function label(step) {
     case 'run_sql': return ['Wrote and ran SQL', input.sql]
     case 'run_cli': return ['Ran a command', input.command]
     case 'past_findings': return ['Checked memory', input.subject]
+    case 'read_notes': return ['Read what the customer wrote', input.account]
     case 'ask_helpers': return [step.isError ? 'Helpers: sent back' : step.output?.startsWith('These cases are now in the shared report') ? 'The helpers wrote their part of the report' : 'The helpers answered', '']
     case 'write_findings': return [step.isError ? 'Findings: sent back' : 'Wrote into the shared report', Array.isArray(input.findings) ? input.findings.map(f => f?.subject).join(' · ') : '']
     case 'check_later': return [step.isError ? 'Second look: refused' : `Wants to look again in ${input.minutes} minutes`, input.why]
@@ -44,6 +45,9 @@ function Steps({ steps, children }) {
           }
           if (step.kind === 'think') {
             return <li key={i} className="think"><b>Thinking</b><p>{step.text}</p></li>
+          }
+          if (step.kind === 'guard') {
+            return <li key={i} className="guard"><b>Guardrail</b><p>{step.text}</p></li>
           }
           if (SAID[step.kind]) {
             return <li key={i} className="think"><b>{SAID[step.kind]}</b><p>{step.text}</p></li>

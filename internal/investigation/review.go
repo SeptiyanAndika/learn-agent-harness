@@ -51,6 +51,11 @@ func (inv Investigator) Review(ctx context.Context, name string, f Finding) (*Re
 		},
 	}
 	f.Review = nil
+	if inv.outside.any() {
+		if f = f.clean(); f.Subject == "" {
+			return nil, errors.New("the finding has no ID that your code knows")
+		}
+	}
 	var text strings.Builder
 	out := json.NewEncoder(&text)
 	out.SetEscapeHTML(false) // or the SQL shows \u003e instead of >
@@ -76,23 +81,36 @@ func (inv Investigator) Review(ctx context.Context, name string, f Finding) (*Re
 // finding: an agent that is wrong but very sure would not ask for it. The first
 // "no" goes back to the agent. After that a person decides, so two agents can
 // never argue all day. A reviewer cannot clear a case.
+// After somebody read a note, it also checks the cleared cases: a note on one
+// account can talk about another one.
 func (inv Investigator) reviews() func(context.Context, *Report) error {
 	doubted := map[string]bool{}  // the agent heard one "no" about these
-	final := map[string]*Review{} // these are not reviewed again
+	final := map[string]*Review{} // these verdicts are not reviewed again
 	return func(ctx context.Context, r *Report) error {
+		read := inv.outside.any()
 		if inv.Reviewer == nil {
+			for i := range r.Findings {
+				if f := &r.Findings[i]; read && f.Verdict == "cleared" {
+					f.Verdict = "needs_review"
+					f.Reason += " The agent read notes from customers and there is no reviewer, so a person must decide."
+				}
+			}
 			return nil
 		}
+		key := func(f Finding) string { return f.Subject + "|" + f.Verdict }
 		got := make([]*Review, len(r.Findings))
 		errs := make([]error, len(r.Findings))
 		slots := make(chan struct{}, reviewsAtOnce)
 		var wg sync.WaitGroup
 		for i, f := range r.Findings {
-			if f.Verdict != "suspicious" {
+			if f.Verdict != "suspicious" && !(read && f.Verdict == "cleared") {
 				continue
 			}
-			if got[i] = final[f.Subject]; got[i] != nil {
+			if got[i] = final[key(f)]; got[i] != nil {
 				continue
+			}
+			if f.Verdict == "cleared" {
+				inv.guard("A reviewer checks %s, which is cleared, without the note.", f.Subject)
 			}
 			name := "Review of " + f.Subject
 			if doubted[f.Subject] {
@@ -117,14 +135,14 @@ func (inv Investigator) reviews() func(context.Context, *Report) error {
 			case errs[i] != nil:
 				inv.Log("review of %s failed: %v", f.Subject, errs[i])
 				f.Verdict, f.Review = "needs_review", &Review{Reason: "The review failed, so nobody checked this verdict."}
-			case got[i] == nil: // not suspicious
+			case got[i] == nil: // nothing to review
 			case got[i].Agree:
-				final[f.Subject], f.Review = got[i], got[i]
+				final[key(*f)], f.Review = got[i], got[i]
 			case !doubted[f.Subject]:
 				doubted[f.Subject] = true
 				no = append(no, f.Subject+": "+got[i].Reason)
 			default:
-				final[f.Subject] = got[i]
+				final[key(*f)] = got[i]
 				f.Verdict, f.Review = "needs_review", got[i]
 				f.Reason += " A reviewer did not agree, so a person must decide."
 			}

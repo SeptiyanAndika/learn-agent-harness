@@ -17,7 +17,7 @@ checks every number before you see it.
 
 ## You are here
 
-You are on `guard-1`: **Guardrails 1: Attack your own agent**. See what it adds, before and after, in [docs/guard-1.md](docs/guard-1.md).
+You are on `guard-2`: **Guardrails 2: Add guardrails**. See what it adds, before and after, in [docs/guard-2.md](docs/guard-2.md).
 
 ## Branches — one per section
 
@@ -62,6 +62,7 @@ The Guardrails module continues from `helpers-2`:
 | Branch | Section | Before and after |
 |---|---|---|
 | `guard-1` | Attack your own agent | [guide](docs/guard-1.md) |
+| `guard-2` | Add guardrails | [guide](docs/guard-2.md) |
 
 ## Folders
 

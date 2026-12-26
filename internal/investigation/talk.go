@@ -13,6 +13,7 @@ import (
 type Talk struct {
 	History []harness.Message
 	Board   board
+	Outside []string // accounts whose notes are in the history
 }
 
 // Ready reports whether there is a conversation to continue.
@@ -40,7 +41,8 @@ func (t *Talk) MarshalJSON() ([]byte, error) {
 	return json.Marshal(struct {
 		History []harness.Message
 		Board   board
-	}{msgs, t.Board})
+		Outside []string
+	}{msgs, t.Board, t.Outside})
 }
 
 const talkPrompt = `
@@ -62,6 +64,8 @@ func (inv Investigator) Discuss(ctx context.Context, t *Talk, question string) (
 	if t.Board == nil {
 		t.Board = board{}
 	}
+	inv.outside = &outside{read: slices.Clone(t.Outside)} // the old notes are still in the conversation
+	defer func() { t.Outside = inv.outside.accounts() }() // also after an error: a note may be in the graph
 	var report *Report
 	agent, err := inv.agent(func(r Report) { report = &r }, noteTool(inv.DB, t.Board))
 	if err != nil {

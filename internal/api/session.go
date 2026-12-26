@@ -13,7 +13,7 @@ import (
 // Step is one thing the agent did, in order. The page shows these as a timeline.
 type Step struct {
 	At      time.Time `json:"at"`
-	Kind    string    `json:"kind"` // "think" or "exec"; Bonus: "ask", "answer", "plan" or "error"; "task" for a helper
+	Kind    string    `json:"kind"` // "think" or "exec"; Bonus: "ask", "answer", "plan" or "error"; "task" for a helper; "guard" for a guardrail that did something
 	Text    string    `json:"text,omitempty"`
 	Tool    string    `json:"tool,omitempty"`
 	Input   string    `json:"input,omitempty"`

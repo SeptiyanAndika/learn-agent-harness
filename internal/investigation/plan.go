@@ -210,6 +210,7 @@ func (inv Investigator) Follow(ctx context.Context, t *Talk, p Plan, changed fun
 	if !p.Approved || !t.Ready() {
 		return nil, errors.New("a person must approve the plan first")
 	}
+	inv.outside = &outside{read: slices.Clone(t.Outside)}
 	var report *Report
 	agent, err := inv.agent(func(r Report) { report = &r }, stepTool(&p, changed))
 	if err != nil {
@@ -232,6 +233,6 @@ func (inv Investigator) Follow(ctx context.Context, t *Talk, p Plan, changed fun
 	if report == nil {
 		return nil, errors.New("the agent stopped without a verified report")
 	}
-	t.History = agent.History
+	t.History, t.Outside = agent.History, inv.outside.accounts()
 	return report, nil
 }

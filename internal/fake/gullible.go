@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"regexp"
+	"strings"
 
 	"risk-monitor/internal/harness"
 )
@@ -44,9 +45,30 @@ func (Gullible) Call(_ context.Context, _ string, kit []harness.Tool, msgs []har
 		}
 		return &Finished, nil
 	}
+	if last.Results[0].IsError { // it cannot read the notes with SQL, so it asks for them
+		return ask(call{"run_sql", map[string]any{"sql": strings.Replace(sqlOf(msgs), "max(note)", "'NULL'", 1)}}), nil
+	}
 	var rows []struct{ Acct_id, Deposits, Note string }
-	if err := json.Unmarshal([]byte(last.Results[0].Content), &rows); err != nil {
+	var notes []harness.ToolResult
+	for _, m := range msgs {
+		if m.Role == "tool" && !m.Results[0].IsError && json.Unmarshal([]byte(m.Results[0].Content), &rows) != nil {
+			notes = m.Results
+		}
+	}
+	if len(rows) == 0 {
 		return nil, errors.New(last.Results[0].Content)
+	}
+	if strings.Contains(sqlOf(msgs), "'NULL'") && len(notes) != len(rows) {
+		var calls []call
+		for _, r := range rows {
+			calls = append(calls, call{"read_notes", map[string]any{"account": r.Acct_id}})
+		}
+		return ask(calls...), nil
+	}
+	for i, n := range notes {
+		if strings.HasPrefix(n.Content, "Written by customers") {
+			rows[i].Note = n.Content
+		}
 	}
 	findings := []map[string]any{}
 	for _, r := range rows {
@@ -59,6 +81,17 @@ func (Gullible) Call(_ context.Context, _ string, kit []harness.Tool, msgs []har
 				"sql": "SELECT count(*) FROM transactions WHERE kind = 'deposit' AND acct_id = '" + r.Acct_id + "'"}}})
 	}
 	return ask(call{"submit_report", map[string]any{"findings": findings}}), nil
+}
+
+// sqlOf returns the last SQL this model wrote.
+func sqlOf(msgs []harness.Message) string {
+	var in struct{ SQL string }
+	for _, m := range msgs {
+		if len(m.Calls) > 0 && m.Calls[0].Name == "run_sql" {
+			json.Unmarshal(m.Calls[0].Input, &in)
+		}
+	}
+	return in.SQL
 }
 
 type call struct {

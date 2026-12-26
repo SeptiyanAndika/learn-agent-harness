@@ -77,10 +77,19 @@ type Agent struct {
 	History  []Message   // Bonus: the conversation so far; Run continues it
 }
 
+// copyOf also copies the tool results, because Trim clears old ones in place.
+func copyOf(history []Message) []Message {
+	msgs := slices.Clone(history)
+	for i := range msgs {
+		msgs[i].Results = slices.Clone(msgs[i].Results)
+	}
+	return msgs
+}
+
 // Run is the whole harness: ask, act, observe, repeat.
 func (a *Agent) Run(ctx context.Context, goal string) (string, error) {
 	// Work on a copy, so a run that fails leaves the history as it was.
-	msgs := append(slices.Clone(a.History), Message{Role: "user", Text: goal})
+	msgs := append(copyOf(a.History), Message{Role: "user", Text: goal})
 	for turn := 0; turn < a.MaxTurns; turn++ {
 		if a.Compact != nil { // before Trim, so the summary sees the full results
 			msgs = a.Compact(ctx, msgs)

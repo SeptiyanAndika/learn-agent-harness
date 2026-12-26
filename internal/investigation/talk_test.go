@@ -53,6 +53,26 @@ func TestAQuestionContinuesTheConversation(t *testing.T) {
 	}
 }
 
+func TestAFailedQuestionKeepsOldResults(t *testing.T) {
+	s := &fake.Script{Replies: []harness.Reply{{Stop: "length"}}}
+	inv := Investigator{Model: s, DB: fake.DB("14"), Memory: &Memory{Path: t.TempDir() + "/m.json"}, Skills: "../../skills", Log: t.Logf}
+	long := strings.Repeat("x", 70_000) // enough to make Trim clear it
+	talk := &Talk{History: []harness.Message{
+		{Role: "user", Text: "goal"},
+		{Role: "tool", Results: []harness.ToolResult{{Content: long}}},
+		{Role: "assistant", Text: "done"},
+	}}
+	if _, _, err := inv.Discuss(context.Background(), talk, "first"); err == nil {
+		t.Fatal("expected an error")
+	}
+	if s.Seen[0][1].Results[0].Content == long {
+		t.Fatal("Trim did not run, so this test proves nothing")
+	}
+	if talk.History[1].Results[0].Content != long {
+		t.Fatal("a failed question changed the saved conversation")
+	}
+}
+
 func TestAFailedQuestionIsForgotten(t *testing.T) {
 	s := &fake.Script{Replies: []harness.Reply{{Stop: "length"}, fake.Finished}}
 	inv := Investigator{Model: s, DB: fake.DB("14"), Memory: &Memory{Path: t.TempDir() + "/m.json"}, Skills: "../../skills", Log: t.Logf}

@@ -164,6 +164,13 @@ The next module, [Proactive agents](https://andika.me/learn/proactive-agents), c
 | `proactive-1` | Wake the agent with events | [guide](https://github.com/SeptiyanAndika/learn-agent-harness/blob/proactive-1/docs/proactive-1.md) |
 | `proactive-2` | Make it smarter (look again, learn from people) | [guide](https://github.com/SeptiyanAndika/learn-agent-harness/blob/proactive-2/docs/proactive-2.md) |
 
+After that, [Sub-agents](https://andika.me/learn/sub-agents) continues from `proactive-2`, also only on its own branches:
+
+| Branch | Section | Before and after |
+|---|---|---|
+| `helpers-1` | Ask helpers (they answer, or write the report together) | [guide](https://github.com/SeptiyanAndika/learn-agent-harness/blob/helpers-1/docs/helpers-1.md) |
+| `helpers-2` | Ask a reviewer | [guide](https://github.com/SeptiyanAndika/learn-agent-harness/blob/helpers-2/docs/helpers-2.md) |
+
 ## Folders
 
 ```

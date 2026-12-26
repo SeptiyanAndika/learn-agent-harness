@@ -28,7 +28,7 @@ func inside(t *testing.T, a *harness.Agent) error {
 		RunInside(inR, outW)
 		outW.Close()
 	}()
-	return serveAgent(context.Background(), a, fake.DB("14"), "go", inW, outR)
+	return serveAgent(context.Background(), a, fake.DB("14"), "go", nil, inW, outR)
 }
 
 func last(s *fake.Script) harness.ToolResult {
@@ -49,6 +49,25 @@ func TestAgentWorksThroughThePipe(t *testing.T) {
 	}
 }
 
+func TestEachStepIsRecordedOnce(t *testing.T) {
+	s := &fake.Script{Replies: []harness.Reply{fake.Call("look", `{}`), fake.Call("run_cli", `{"sql":"","command":"true"}`), fake.Finished}}
+	a := testAgent(t, s, harness.Policy{"look": harness.Allow})
+	seen := map[string]int{}
+	a.OnEvent = func(e harness.Event) { seen[e.Kind+e.Tool]++ }
+	inR, inW := io.Pipe()
+	outR, outW := io.Pipe()
+	go func() {
+		RunInside(inR, outW)
+		outW.Close()
+	}()
+	if err := serveAgent(context.Background(), a, fake.DB("14"), "go", a.OnEvent, inW, outR); err != nil {
+		t.Fatal(err)
+	}
+	if seen["execlook"] != 1 || seen["execrun_cli"] != 1 || seen["think"] != 1 {
+		t.Fatal(seen)
+	}
+}
+
 func TestPermissionsAreCheckedOutside(t *testing.T) {
 	s := &fake.Script{Replies: []harness.Reply{fake.Call("pay", `{}`), fake.Finished}}
 	if err := inside(t, testAgent(t, s, harness.Policy{"look": harness.Allow})); err != nil {
@@ -59,7 +78,7 @@ func TestPermissionsAreCheckedOutside(t *testing.T) {
 	}
 	// A broken agent that ignores the harness gets the same answer.
 	var out strings.Builder
-	serveAgent(context.Background(), testAgent(t, &fake.Script{}, harness.Policy{}), fake.DB("1"), "go", &out,
+	serveAgent(context.Background(), testAgent(t, &fake.Script{}, harness.Policy{}), fake.DB("1"), "go", nil, &out,
 		strings.NewReader(`{"Op":"tool","Tool":"pay","Input":{}}`+"\n"))
 	if !strings.Contains(out.String(), "not approved") {
 		t.Fatal(out.String())
@@ -90,7 +109,7 @@ func TestSandboxBlocks(t *testing.T) {
 	for command, want := range blocked {
 		in, _ := json.Marshal(map[string]string{"sql": "", "command": command})
 		s := &fake.Script{Replies: []harness.Reply{fake.Call("run_cli", string(in)), fake.Finished}}
-		err := Run(context.Background(), testAgent(t, s, harness.Policy{}), fake.DB("1"), "go")
+		err := Run(context.Background(), testAgent(t, s, harness.Policy{}), fake.DB("1"), "go", nil)
 		if err != nil { // the whole container was stopped, which is fine too
 			t.Logf("%.40s: %.120v", command, err)
 			continue
@@ -100,7 +119,7 @@ func TestSandboxBlocks(t *testing.T) {
 		}
 	}
 	s := &fake.Script{Replies: []harness.Reply{fake.Call("run_cli", `{"sql":"","command":"env; cat /proc/*/environ; id -u; ls /"}`), fake.Finished}}
-	if err := Run(context.Background(), testAgent(t, s, harness.Policy{}), fake.DB("1"), "go"); err != nil {
+	if err := Run(context.Background(), testAgent(t, s, harness.Policy{}), fake.DB("1"), "go", nil); err != nil {
 		t.Fatal(err)
 	}
 	if out := last(s).Content; strings.Contains(out, "secret-value") || !strings.Contains(out, "65534") {

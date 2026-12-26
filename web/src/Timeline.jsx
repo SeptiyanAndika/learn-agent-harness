@@ -1,0 +1,55 @@
+import Findings from './Findings.jsx'
+
+// What the agent did, in plain words. The input is model output, so we read it
+// carefully and React shows every value as text, never as HTML.
+function label(step) {
+  let input = {}
+  try { input = JSON.parse(step.input || '{}') } catch {}
+  switch (step.tool) {
+    case 'load_skill': return ['Loaded skill', input.name]
+    case 'describe_table': return ['Looked at table', input.table]
+    case 'run_rule': return ['Ran a saved SQL rule', input.name]
+    case 'run_sql': return ['Wrote and ran SQL', input.sql]
+    case 'run_cli': return ['Ran a command', input.command]
+    case 'past_findings': return ['Checked memory', input.subject]
+    case 'request_hold': return ['Asked to hold an account', input.account]
+    case 'submit_report': return [step.isError ? 'Review: sent back' : 'Review: accepted', '']
+    default: return [step.tool, step.input]
+  }
+}
+
+export default function Timeline({ session }) {
+  return (
+    <div className="timeline">
+      <ol>
+        {session.steps.map((step, i) => {
+          if (step.kind === 'think') {
+            return <li key={i} className="think"><b>Thinking</b><p>{step.text}</p></li>
+          }
+          const [what, detail] = label(step)
+          const bad = step.isError && step.tool !== 'submit_report'
+          return (
+            <li key={i} className={'exec' + (step.isError ? ' bad' : '') + (step.tool === 'submit_report' ? ' review' : '')}>
+              <b>{what}</b>
+              {step.millis > 0 && <span className="ms">{step.millis} ms</span>}
+              {detail && <code>{detail}</code>}
+              {step.output && (
+                <details>
+                  <summary>{bad ? 'Error' : 'Result'}</summary>
+                  <pre>{step.output}</pre>
+                </details>
+              )}
+            </li>
+          )
+        })}
+        {session.status === 'running' && <li className="running"><b>Working…</b></li>}
+      </ol>
+      {session.status !== 'running' && (
+        <div className="verdict">
+          <h3>Verdict</h3>
+          <Findings findings={session.verdicts} />
+        </div>
+      )}
+    </div>
+  )
+}

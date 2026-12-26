@@ -53,9 +53,15 @@ func TestScanFromTheApp(t *testing.T) {
 	t.Fatal("no report")
 }
 
-func TestOnlyTwoAtATime(t *testing.T) {
+func TestEachAgentRunsAlone(t *testing.T) {
 	r := &Runner{}
-	if r.Begin("a") != nil || r.Begin("a") == nil || r.Begin("b") != nil || r.Begin("c") == nil {
-		t.Fatal("wrong limit")
+	if r.Begin("price-gap") != nil {
+		t.Fatal("first run of an agent should start")
+	}
+	if r.Begin("price-gap") == nil {
+		t.Fatal("the same agent should not run twice at once")
+	}
+	if r.Begin("rapid-deposit") != nil {
+		t.Fatal("a different agent should run at the same time")
 	}
 }

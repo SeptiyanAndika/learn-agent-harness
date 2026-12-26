@@ -18,7 +18,14 @@ var Scans = []Scan{
 	{"linked-accounts", "Accounts that may belong to one person"},
 }
 
+// sweepScan is one agent that looks at everything, loading each skill in turn.
+// It shows that an agent is not tied to a single skill.
+var sweepScan = Scan{"sweep", "Full sweep (loads every skill)"}
+
 func FindScan(scenario string) (Scan, error) {
+	if scenario == sweepScan.Scenario {
+		return sweepScan, nil
+	}
 	for _, s := range Scans {
 		if s.Scenario == scenario {
 			return s, nil

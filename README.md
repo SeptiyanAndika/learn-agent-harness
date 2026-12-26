@@ -17,7 +17,7 @@ checks every number before you see it.
 
 ## You are here
 
-You are on `bonus-2`: **Bonus 2: Lock up the whole agent**. See what it adds, before and after, in [docs/bonus-2.md](docs/bonus-2.md).
+You are on `bonus-3`: **Bonus 3: Watch the agent work**. See what it adds, before and after, in [docs/bonus-3.md](docs/bonus-3.md).
 
 ## Branches — one per section
 
@@ -36,7 +36,7 @@ Lesson 3. `main` is the finished project (all lessons + all bonuses).
 | `lesson-7` | Let it run by itself | [guide](docs/lesson-7.md) |
 | `bonus-1` | Give the agent a command line (sandboxed) | [guide](docs/bonus-1.md) |
 | `bonus-2` | Lock up the whole agent | [guide](docs/bonus-2.md) |
-| `bonus-3` | Watch the agent work (sessions) | on that branch |
+| `bonus-3` | Watch the agent work (sessions) | [guide](docs/bonus-3.md) |
 | `bonus-4` | Let a person ask | on that branch |
 
 ## Folders
@@ -100,6 +100,7 @@ Talk to the agent:
 ```sh
 go run ./cmd/risk-monitor ask "Which 3 accounts had the most deposits on 2026-12-01?"
 go run ./cmd/risk-monitor scan rapid-deposit        # or rapid-payment, linked-accounts, price-gap
+go run ./cmd/risk-monitor scan sweep                # all skills in one run
 go run ./cmd/risk-monitor save-prices               # stores an outside price every minute
 go run ./cmd/risk-monitor auto                      # the app, plus a check every hour
 ```

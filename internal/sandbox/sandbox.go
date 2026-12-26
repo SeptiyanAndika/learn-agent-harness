@@ -30,7 +30,7 @@ func dockerArgs(name string) []string {
 }
 
 // Run starts a new container for one job and deletes it afterwards.
-func Run(ctx context.Context, a *harness.Agent, db tools.DB, goal string) error {
+func Run(ctx context.Context, a *harness.Agent, db tools.DB, goal string, record func(harness.Event)) error {
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
 	defer cancel()
 	name := "agent-" + strings.ToLower(rand.Text())
@@ -48,7 +48,7 @@ func Run(ctx context.Context, a *harness.Agent, db tools.DB, goal string) error 
 	if err := cmd.Start(); err != nil {
 		return err
 	}
-	err = serveAgent(ctx, a, db, goal, to, from)
+	err = serveAgent(ctx, a, db, goal, record, to, from)
 	// Stopping the docker command does not stop the container, so kill it by name.
 	exec.Command("docker", "kill", name).Run()
 	cmd.Wait()

@@ -23,10 +23,11 @@ type task struct {
 }
 
 type ask struct {
-	Op    string            // "model", "tool", "rows" or "done"
+	Op    string            // "model", "tool", "rows", "event" or "done"
 	Tool  string            `json:",omitempty"`
 	Input json.RawMessage   `json:",omitempty"`
 	Msgs  []harness.Message `json:",omitempty"`
+	Event *harness.Event    `json:",omitempty"` // Bonus: a step to record
 	Error string            `json:",omitempty"`
 }
 
@@ -38,7 +39,7 @@ type answer struct {
 
 // serveAgent is the app's side. It holds the keys, the database and the rules,
 // so it must not trust anything that comes out of the container.
-func serveAgent(ctx context.Context, a *harness.Agent, db tools.DB, goal string, to io.Writer, from io.Reader) error {
+func serveAgent(ctx context.Context, a *harness.Agent, db tools.DB, goal string, record func(harness.Event), to io.Writer, from io.Reader) error {
 	send := json.NewEncoder(to)
 	if err := send.Encode(task{goal, a.System, a.Tools, a.MaxTurns}); err != nil {
 		return err
@@ -59,6 +60,11 @@ func serveAgent(ctx context.Context, a *harness.Agent, db tools.DB, goal string,
 				return errors.New(q.Error)
 			}
 			return nil
+		case "event": // the agent reporting a step; your app only writes it down
+			// The app already records the tools that it runs itself.
+			if record != nil && q.Event != nil && (q.Event.Kind == "think" || q.Event.Tool == "run_cli") {
+				record(*q.Event)
+			}
 		case "model":
 			if models++; models > a.MaxTurns {
 				return errors.New("too many model calls")
@@ -151,6 +157,8 @@ func RunInside(in io.Reader, out io.Writer) error {
 	agent := &harness.Agent{
 		Model: p, System: j.System, Tools: j.Tools, MaxTurns: j.MaxTurns,
 		Trim: harness.TrimTo(60_000), Log: func(string, ...any) {},
+		// Every step the agent takes leaves the box as one more line.
+		OnEvent: func(e harness.Event) { p.ask(ask{Op: "event", Event: &e}) },
 	}
 	done := ask{Op: "done"}
 	if _, err := agent.Run(context.Background(), j.Goal); err != nil {

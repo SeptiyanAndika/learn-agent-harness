@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"time"
 )
 
 // Message is one step of the conversation, in your own format. Only model.go
@@ -45,6 +46,18 @@ type Reply struct {
 	Reasoning json.RawMessage `json:",omitempty"`
 }
 
+// Event is one thing the agent did, reported as it happens. A nil OnEvent
+// turns it off, so the harness stays the same when nobody is watching.
+type Event struct {
+	Kind    string          // "think" or "exec"
+	Text    string          // for think: what the model wrote
+	Tool    string          // for exec
+	Input   json.RawMessage // for exec
+	Output  string
+	IsError bool
+	Millis  int64
+}
+
 // Model is any language model. To change provider, write a type with this method.
 type Model interface {
 	Call(ctx context.Context, system string, tools []Tool, msgs []Message) (*Reply, error)
@@ -59,6 +72,7 @@ type Agent struct {
 	Trim     func(msgs []Message)                           // Lesson 4
 	Compact  func(context.Context, []Message) []Message     // Bonus
 	Log      func(format string, args ...any)
+	OnEvent  func(Event) // Bonus: watch the agent work
 }
 
 // Run is the whole harness: ask, act, observe, repeat.
@@ -76,6 +90,9 @@ func (a *Agent) Run(ctx context.Context, goal string) (string, error) {
 			return "", err
 		}
 		msgs = append(msgs, Message{Role: "assistant", Text: reply.Text, Calls: reply.Calls, Reasoning: reply.Reasoning})
+		if a.OnEvent != nil && reply.Text != "" {
+			a.OnEvent(Event{Kind: "think", Text: reply.Text})
+		}
 
 		switch reply.Stop {
 		case "stop":
@@ -96,6 +113,7 @@ func (a *Agent) Run(ctx context.Context, goal string) (string, error) {
 // Act runs one tool. Errors go back to the model so it can correct itself.
 func (a *Agent) Act(ctx context.Context, call ToolCall) ToolResult {
 	a.Log("-> %s %s", call.Name, call.Input)
+	start := time.Now()
 	res := ToolResult{ID: call.ID}
 	for _, t := range a.Tools {
 		if t.Name != call.Name {
@@ -112,6 +130,10 @@ func (a *Agent) Act(ctx context.Context, call ToolCall) ToolResult {
 			res.Content, res.IsError = err.Error(), true
 		}
 		res.Keep = t.Keep
+		if a.OnEvent != nil {
+			a.OnEvent(Event{Kind: "exec", Tool: call.Name, Input: call.Input,
+				Output: res.Content, IsError: res.IsError, Millis: time.Since(start).Milliseconds()})
+		}
 		return res
 	}
 	res.Content, res.IsError = "unknown tool: "+call.Name, true

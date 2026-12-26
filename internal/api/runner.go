@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"risk-monitor/internal/alerts"
+	"risk-monitor/internal/harness"
 	"risk-monitor/internal/investigation"
 )
 
@@ -22,24 +23,20 @@ type Job struct {
 // Runner runs scans and remembers the latest one of each.
 type Runner struct {
 	Investigator investigation.Investigator
+	Sessions     *Sessions // Bonus: a record of what each run did
 
 	mu   sync.Mutex
 	jobs map[string]Job // lost on restart; use a table in production
 }
 
-var errBusy = errors.New("this one is already running, or two others are")
+var errBusy = errors.New("this agent is already running")
 
-// Begin reserves a place, so at most two scans run at a time.
+// Begin reserves a place. Each scenario is its own agent, so they can all run
+// at once, but one agent never runs twice at the same time.
 func (r *Runner) Begin(scenario string) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	running := 0
-	for _, j := range r.jobs {
-		if j.Status == "running" {
-			running++
-		}
-	}
-	if running >= 2 || r.jobs[scenario].Status == "running" {
+	if r.jobs[scenario].Status == "running" {
 		return errBusy
 	}
 	if r.jobs == nil {
@@ -54,7 +51,16 @@ func (r *Runner) Run(ctx context.Context, scan investigation.Scan) Job {
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
 	defer cancel()
 	// The app decides the scan, tables and time. The model does not.
-	report, err := r.Investigator.Investigate(ctx, investigation.Case{Scan: scan, Tables: investigation.Tables, From: alerts.WindowFrom, To: alerts.WindowTo})
+	inv := r.Investigator
+	var sess *Session
+	if r.Sessions != nil {
+		sess = r.Sessions.begin(scan.Scenario, scan.Title)
+		inv.OnEvent = func(e harness.Event) { r.Sessions.step(sess, e) }
+	}
+	report, err := inv.Investigate(ctx, investigation.Case{Scan: scan, Tables: investigation.Tables, From: alerts.WindowFrom, To: alerts.WindowTo})
+	if r.Sessions != nil {
+		r.Sessions.finish(sess, report, err)
+	}
 
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -85,6 +91,9 @@ func (r *Runner) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/scans", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, http.StatusOK, investigation.Scans)
 	})
+	mux.HandleFunc("GET /api/sessions", fromApp(func(w http.ResponseWriter, _ *http.Request) {
+		writeJSON(w, http.StatusOK, r.Sessions.All())
+	}))
 	mux.HandleFunc("GET /api/jobs", fromApp(func(w http.ResponseWriter, _ *http.Request) {
 		r.mu.Lock()
 		jobs := make(map[string]Job, len(r.jobs))

@@ -51,7 +51,7 @@ func main() {
 	case "app", "auto":
 		app := alerts.App{DB: db}
 		mux := api.Routes(app)
-		runner := &api.Runner{Investigator: newInvestigator(db)}
+		runner := &api.Runner{Investigator: newInvestigator(db), Sessions: &api.Sessions{}}
 		runner.Routes(mux) // the agent sits next to the app
 		if command == "auto" {
 			s := &schedule.Scheduler{

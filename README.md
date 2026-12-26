@@ -19,6 +19,19 @@ checks every number before you see it.
 
 This is `main`, the finished project.
 
+## Where you can use it
+
+Keep the harness and change the skills. It fits any business where someone has to look
+through data, find something strange, and work out if it is real.
+
+| Industry | What to detect | Skill to start from |
+|---|---|---|
+| Crypto exchange | Stale prices, fast deposit and withdrawal, linked accounts | All four |
+| E-wallet and payments | Mule accounts, stolen cards being tested | [Rapid deposit](skills/rapid-deposit), [rapid payment](skills/rapid-payment) |
+| Money transfer | Wrong exchange rates | [Price gap](skills/price-gap) |
+| Online lending | One person with many identities | [Linked accounts](skills/linked-accounts) |
+| Marketplace | Promo abuse, fake orders | [Linked accounts](skills/linked-accounts) |
+
 ## See it work
 
 A real run on 2026-12-26, with the model `deepseek/deepseek-v4.1-flash-1214` and the

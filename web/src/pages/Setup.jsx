@@ -37,6 +37,8 @@ export function Tools({ agent }) {
           <div>
             <span className="grow"><b><code>{t.name}</code></b><span className="dim">{t.description.split('\n')[0].replace(/ Available:$/, '')}</span>
               {t.permission === 'ask' && !agent.canApprove && <small>Nobody can answer on this page yet, so it is refused here. In the terminal, you can say yes.</small>}</span>
+            {t.planOnly && <span className="pill">Only in plan mode</span>}
+            {t.planning && !t.planOnly && <span className="pill">Also before you approve a plan</span>}
             {t.chatOnly && <span className="pill">Only in a chat</span>}
             <span className={'status ' + t.permission}>{MAY[t.permission]}</span>
           </div>

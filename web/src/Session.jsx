@@ -3,6 +3,8 @@ import { ArrowLeft, Brain } from 'lucide-react'
 import { api } from './api.js'
 import { go, link } from './route.js'
 import Findings from './Findings.jsx'
+import Plan from './Plan.jsx'
+import Questions from './Questions.jsx'
 import Status from './Status.jsx'
 import Talk from './Talk.jsx'
 import Timeline from './Timeline.jsx'
@@ -48,7 +50,17 @@ export default function Session({ id, tab, now, loaded, model, button, onAsked }
       return true
     } catch (e) { setError(e.message); return false }
   }
-  const canDraw = !drawn && full.status !== 'failed'
+  // Send what the person decided: answers to questions, or a word about the plan.
+  async function decide(what, body) {
+    setError('')
+    try {
+      await api('POST', `/sessions/${id}/${what}`, body)
+      setSent(full.steps.length)
+      onAsked()
+    } catch (e) { setError(e.message) }
+  }
+  const waiting = full.status === 'waiting'
+  const canDraw = !drawn && !waiting && full.status !== 'failed'
   const draw = async () => { if (await ask(DRAW)) go('sessions', id, 'graph') }
 
   return (
@@ -71,6 +83,8 @@ export default function Session({ id, tab, now, loaded, model, button, onAsked }
       <div className="body">
         {error && <p role="alert" className="alert">Error: {error}</p>}
         <div hidden={view !== 'chat'}>{/* hidden, not removed, so a half-typed question stays */}
+          {full.plan && <Plan key={waiting + full.plan.steps.map(s => s.text).join()} plan={full.plan} waiting={waiting} busy={working} onAnswer={body => decide('plan', body)} />}
+          {waiting && !full.plan && full.questions && <Questions questions={full.questions} busy={working} onAnswer={a => decide('answers', { Answers: a })} />}
           <Talk session={full} working={working} onAsk={ask} onDraw={canDraw ? draw : null} />
         </div>
         {view === 'steps' && <Timeline session={full} />}
@@ -82,7 +96,7 @@ export default function Session({ id, tab, now, loaded, model, button, onAsked }
         {view === 'report' && (
           <div className="card">
             {full.verdicts ? <Findings findings={full.verdicts} />
-              : <p className="dim">{working ? 'The report comes when the agent is done.' : full.status === 'failed' ? 'This run failed, so there is no report.' : 'No cases found.'}</p>}
+              : <p className="dim">{working ? 'The report comes when the agent is done.' : waiting ? 'The agent is waiting for you in the Chat tab.' : full.status === 'failed' ? 'This run failed, so there is no report.' : 'No cases found.'}</p>}
           </div>
         )}
       </div>

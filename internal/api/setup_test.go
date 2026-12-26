@@ -54,6 +54,9 @@ func TestThePageShowsTheRealTools(t *testing.T) {
 	}
 	var check, chat []string
 	for _, tool := range body.Agent.Tools {
+		if tool.PlanOnly { // plan_test.go looks at these
+			continue
+		}
 		chat = append(chat, tool.Name)
 		if !tool.ChatOnly {
 			check = append(check, tool.Name)

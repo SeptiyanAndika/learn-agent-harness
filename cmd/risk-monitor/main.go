@@ -54,7 +54,9 @@ func main() {
 		out := json.NewEncoder(os.Stdout)
 		out.SetIndent("", "  ")
 		out.Encode(report)
+	case "save-prices":
+		log.Fatal(tools.SavePrices(context.Background(), db))
 	default:
-		log.Fatal("usage: go run ./cmd/risk-monitor [scan SCENARIO]")
+		log.Fatal("usage: go run ./cmd/risk-monitor [scan SCENARIO | save-prices]")
 	}
 }

@@ -17,7 +17,7 @@ checks every number before you see it.
 
 ## You are here
 
-You are on `lesson-4`: **Lesson 4: Control**. See what it adds, before and after, in [docs/lesson-4.md](docs/lesson-4.md).
+You are on `lesson-5`: **Lesson 5: Connect to the outside**. See what it adds, before and after, in [docs/lesson-5.md](docs/lesson-5.md).
 
 ## Branches — one per section
 
@@ -31,7 +31,7 @@ Lesson 3. `main` is the finished project (all lessons + all bonuses).
 | `lesson-2` | The loop and the tools | [guide](docs/lesson-2.md) |
 | `lesson-3` | Skills: teach the harness a job | [guide](docs/lesson-3.md) |
 | `lesson-4` | Control: permissions, memory, checks | [guide](docs/lesson-4.md) |
-| `lesson-5` | Connect the harness to the outside | on that branch |
+| `lesson-5` | Connect the harness to the outside | [guide](docs/lesson-5.md) |
 | `lesson-6` | Embed it in the app | on that branch |
 | `lesson-7` | Let it run by itself | on that branch |
 | `bonus-1` | Give the agent a command line (sandboxed) | on that branch |
@@ -95,7 +95,8 @@ Talk to the agent:
 
 ```sh
 go run ./cmd/risk-monitor ask "Which 3 accounts had the most deposits on 2026-12-01?"
-go run ./cmd/risk-monitor scan rapid-deposit        # or rapid-payment, linked-accounts
+go run ./cmd/risk-monitor scan rapid-deposit        # or rapid-payment, linked-accounts, price-gap
+go run ./cmd/risk-monitor save-prices               # stores an outside price every minute
 ```
 
 ## Validate

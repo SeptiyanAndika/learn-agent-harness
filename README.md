@@ -43,11 +43,22 @@ time. All four finished in about a minute.
 <details>
 <summary>Show the dashboard</summary>
 
-<img src="docs/img/bonus-7-dashboard.png" width="760" alt="The dashboard: five suspicious and four cleared cases, the four checks with their verdicts, and the latest sessions">
+<img src="docs/img/run-dashboard.png" width="760" alt="The dashboard: four suspicious and four cleared cases, the four checks with their verdicts, and the latest sessions">
 
 </details>
 
-**2. Read the verdicts.**
+**2. See what each agent did.** Open a session and click **Steps**. You see the skill, every
+SQL query and the memory checks. Here the agent also asked to hold A-1002. The app refused,
+because that needs a person.
+
+<details>
+<summary>Show a session, step by step</summary>
+
+<img src="docs/img/run-session.png" width="760" alt="All 24 steps of one session: the skill, two tables, the agent's own SQL queries, its memory, a refused hold on A-1002, and the accepted report">
+
+</details>
+
+**3. Read the verdicts.**
 
 | Check | Suspicious | Cleared |
 |---|---|---|
@@ -56,7 +67,7 @@ time. All four finished in about a minute.
 | Rapid payment | A-1002, testing stolen cards | A-2002, a monthly payroll |
 | Linked accounts | D-77, six accounts that act as one | D-88, probably a family |
 
-**3. Check the numbers.** Open **Checked numbers** in a report to see the SQL behind each
+**4. Check the numbers.** Open **Checked numbers** in a report to see the SQL behind each
 one. The app ran every query again before it accepted the report.
 
 <details>
@@ -66,7 +77,7 @@ one. The app ran every query again before it accepted the report.
 
 </details>
 
-**4. Ask more.** Continue any session, also after a restart.
+**5. Ask more.** Continue any session, also after a restart.
 
 <details>
 <summary>Show the conversation</summary>
@@ -75,7 +86,7 @@ one. The app ran every query again before it accepted the report.
 
 </details>
 
-**5. See how it got there.** The agent draws the graph, and your code checks every number
+**6. See how it got there.** The agent draws the graph, and your code checks every number
 in it.
 
 <details>
@@ -85,7 +96,7 @@ in it.
 
 </details>
 
-**6. Agree on the plan first.** For a bigger question, turn on **Plan first** on the
+**7. Agree on the plan first.** For a bigger question, turn on **Plan first** on the
 **Ask** page. If your request is unclear, the agent asks you first. Then it shows its
 steps, and it can't read any data until you approve.
 

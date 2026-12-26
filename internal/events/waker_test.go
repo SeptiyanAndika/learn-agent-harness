@@ -12,6 +12,7 @@ import (
 func start(w *Waker) chan string {
 	started := make(chan string, 100)
 	w.line, w.slots, w.last = make(chan string, lineLength), make(chan struct{}, atOnce), map[string]time.Time{}
+	w.soon = map[string]bool{}
 	if w.Start == nil {
 		w.Start = func(_ context.Context, a string) { started <- a }
 	}
@@ -93,5 +94,27 @@ func TestTheLoopAndTheFullLine(t *testing.T) {
 	}
 	if w.Seen("A-1") {
 		t.Fatal("a full line must say no")
+	}
+}
+
+func TestASecondLook(t *testing.T) {
+	again := make(chan string, 9)
+	w := &Waker{Wait: time.Minute, MaxPerDay: 1, Again: func(_ context.Context, a, why string) { again <- a + ": " + why }}
+	start(w)
+	if err := w.Later(t.Context(), "A-1", 20*time.Millisecond, "did the money leave?"); err != nil {
+		t.Fatal(err)
+	}
+	if w.Later(t.Context(), "A-1", time.Millisecond, "again") == nil {
+		t.Fatal("planned two looks at one account")
+	}
+	if got := <-again; got != "A-1: did the money leave?" {
+		t.Fatal(got)
+	}
+	w.LookAfter = time.Millisecond
+	w.Later(t.Context(), "A-2", time.Hour, "over the daily limit")
+	select {
+	case got := <-again:
+		t.Fatal("went over the daily limit", got)
+	case <-time.After(50 * time.Millisecond):
 	}
 }

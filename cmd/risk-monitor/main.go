@@ -80,19 +80,34 @@ func main() {
 			runner.WakeEvery, runner.MaxPerDay = every, s.MaxPerDay
 			go s.Start(context.Background(), every)
 
+			tellAll := func(report *investigation.Report, err error) {
+				if err != nil {
+					return // the runner already logged why
+				}
+				for _, f := range report.Findings {
+					teller.Tell(f)
+				}
+			}
 			w := &events.Waker{
 				Busy: app.Busy, Wait: 10 * time.Minute, MaxPerDay: 50,
 				Start: func(ctx context.Context, account string) {
-					report, err := runner.RunEvent(ctx, account)
-					if err != nil {
-						return // RunEvent already logged why
-					}
-					for _, f := range report.Findings {
-						teller.Tell(f)
-					}
+					tellAll(runner.RunEvent(ctx, account))
+				},
+				Again: func(ctx context.Context, account, why string) {
+					tellAll(runner.RunAgain(ctx, account, why))
 				},
 			}
+			if v := os.Getenv("LOOK_AGAIN"); v != "" { // such as 2m, so you can see the second look in a demo
+				d, err := time.ParseDuration(v)
+				if err != nil || d <= 0 {
+					log.Fatal("LOOK_AGAIN must be a time, such as 2m")
+				}
+				w.LookAfter = d
+			}
 			w.Listen(context.Background())
+			runner.Later = func(account string, l investigation.Look) error {
+				return w.Later(context.Background(), account, time.Duration(l.Minutes)*time.Minute, l.Why)
+			}
 			runner.RulesFor = func(from, to time.Time) harness.Tool {
 				return tools.RuleTool(alerts.App{DB: db, From: from, To: to})
 			}
@@ -126,12 +141,12 @@ func main() {
 		out.SetIndent("", "  ")
 		out.Encode(report)
 	case "demo": // sends new payments, so an event can wake the agent
-		if err := demo(context.Background(), db); err != nil {
+		if err := demo(context.Background(), db, rest); err != nil {
 			log.Fatal(err)
 		}
 	case "save-prices":
 		log.Fatal(tools.SavePrices(context.Background(), db))
 	default:
-		log.Fatal("usage: go run ./cmd/risk-monitor [auto | scan SCENARIO | ask INSTRUCTION | save-prices | demo]")
+		log.Fatal("usage: go run ./cmd/risk-monitor [auto | scan SCENARIO | ask INSTRUCTION | save-prices | demo [school]]")
 	}
 }

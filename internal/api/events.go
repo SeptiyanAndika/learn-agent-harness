@@ -41,14 +41,30 @@ func (r *Runner) event(w http.ResponseWriter, req *http.Request) {
 // RunEvent starts the same agent for one busy account. It looks at the last hour,
 // not at the hour of the test data, or it would miss the payments that woke it.
 func (r *Runner) RunEvent(ctx context.Context, account string) (*investigation.Report, error) {
-	to := time.Now().UTC().Truncate(time.Second).Add(time.Second)
-	from := to.Add(-time.Hour)
+	c := investigation.Case{Event: account, Scan: investigation.Scan{Scenario: "event", Title: "Event: " + account + " is busier than normal"}}
+	if r.Later != nil {
+		c.Later = func(l investigation.Look) error { return r.Later(account, l) }
+	}
+	return r.runEvent(ctx, c)
+}
+
+// RunAgain is the second look. It has no check_later, so an unsure agent cannot
+// wake itself all day.
+func (r *Runner) RunAgain(ctx context.Context, account, why string) (*investigation.Report, error) {
+	return r.runEvent(ctx, investigation.Case{Event: account, Again: why, Scan: investigation.Scan{Scenario: "event", Title: "Second look: " + account}})
+}
+
+func (r *Runner) runEvent(ctx context.Context, c investigation.Case) (*investigation.Report, error) {
+	c.To = time.Now().UTC().Truncate(time.Second).Add(time.Second)
+	c.From, c.Tables = c.To.Add(-time.Hour), investigation.Tables
+	past, err := r.Investigator.Memory.Past(c.Event)
+	if err != nil {
+		r.Investigator.Log("memory: %v", err) // the agent can work without it
+	}
+	c.Past = past
 	inv := r.Investigator
 	if r.RulesFor != nil {
-		inv.Rules = r.RulesFor(from, to) // the saved rules must look at the same hour
+		inv.Rules = r.RulesFor(c.From, c.To) // the saved rules must look at the same hour
 	}
-	return r.once(ctx, inv, investigation.Case{
-		Scan:  investigation.Scan{Scenario: "event", Title: "Event: " + account + " is busier than normal"},
-		Event: account, Tables: investigation.Tables, From: from, To: to,
-	})
+	return r.once(ctx, inv, c)
 }

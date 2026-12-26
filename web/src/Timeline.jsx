@@ -10,6 +10,7 @@ export function label(step) {
     case 'run_sql': return ['Wrote and ran SQL', input.sql]
     case 'run_cli': return ['Ran a command', input.command]
     case 'past_findings': return ['Checked memory', input.subject]
+    case 'check_later': return [step.isError ? 'Second look: refused' : `Wants to look again in ${input.minutes} minutes`, input.why]
     case 'note': return [step.isError ? 'Note: sent back' : `Noted a${input.kind === 'idea' ? 'n' : ''} ${input.kind}`, input.text]
     case 'request_hold': return ['Asked to hold an account', input.account]
     case 'ask_person': return [step.isError ? 'Questions: sent back' : 'Asked you', Array.isArray(input.questions) ? input.questions.map(q => q?.text).join(' · ') : '']

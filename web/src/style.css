@@ -63,6 +63,8 @@ main > header .tabs { margin-top: 12px; } .body > .tabs, .body div > .tabs { mar
 .chips { display: flex; flex-wrap: wrap; gap: 4px; } .chips i { font-style: normal; font-size: 12px; background: var(--soft); color: #454f5c; border-radius: 5px; padding: 1px 7px; }
 .finding { border-left: 4px solid var(--amber); padding: 2px 0 2px 12px; } .finding + .finding { margin-top: 16px; }
 .finding.suspicious { border-color: var(--red); } .finding.cleared { border-color: var(--green); } .from { margin-top: 8px; font-size: 14px; }
+.answers { margin-bottom: 12px; } .feedback, .feedback form { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; } .feedback { margin-top: 10px; font-size: 14px; } .feedback form { flex: 1; }
+.feedback button { padding: 4px 11px; } .feedback button[aria-pressed=true] { background: var(--soft); border-color: var(--ink); } .feedback input { flex: 1 1 220px; min-width: 0; padding: 6px 10px; border: 1px solid #c9ced6; border-radius: 8px; font: inherit; }
 summary { cursor: pointer; } details.card > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; } details.card > summary::before { content: '›'; color: var(--dim); font-size: 18px; line-height: 1; } details.card[open] > summary::before { transform: rotate(90deg); }
 dl { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 8px 14px; margin: 0; } dt { color: var(--dim); } dd { margin: 0; overflow-wrap: anywhere; } h2 + dl, h2 + p { margin-top: 10px; }
 .plain { list-style: none; margin: 0; padding: 0; } .plain li { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-top: 10px; }

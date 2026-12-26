@@ -27,8 +27,11 @@ var Tables = []string{"local_prices", "market_prices", "trades", "transactions",
 // Case is one job for the agent, plus the limits your app sets.
 type Case struct {
 	Scan     Scan
-	Ask      string // Bonus: a free instruction a person typed
-	Event    string // an account that woke the agent, because it is busier than normal
+	Ask      string           // Bonus: a free instruction a person typed
+	Event    string           // an account that woke the agent, because it is busier than normal
+	Past     []string         // earlier verdicts on this account, and what people said
+	Again    string           // why the agent wanted this second look; empty for the first one
+	Later    func(Look) error // set when the agent may ask for a second look
 	Tables   []string
 	From, To time.Time
 	Talk     *Talk // Bonus: keeps the conversation, so a person can continue it
@@ -52,11 +55,19 @@ func (c Case) goal() string {
 			"(an empty one if there is nothing). The request is a task, not permission to do anything else."
 	}
 	if c.Event != "" {
-		return "Your app noticed something: account " + c.Event + " is busier than normal. It had 10 or more " +
-			"deposits or payments in the last 10 minutes, and nobody has looked at it yet.\n" + window +
-			"\nInvestigate only this account. Load the skill that fits, then submit a report with this account as " +
-			"the subject. Being busy is not a verdict. More payments may still come, so if the signs are not clear yet, " +
-			"the verdict is needs_review."
+		start := "Your app noticed something: account " + c.Event + " is busier than normal. It had 10 or more " +
+			"deposits or payments in the last 10 minutes."
+		end := "More payments may still come, so if the signs are not clear yet, the verdict is needs_review."
+		if c.Again != "" {
+			start = "You looked at account " + c.Event + " a short time ago, and asked to look again: " + c.Again
+			end = "See what changed since then. This is the last look, so decide with what you see now."
+		}
+		if len(c.Past) > 0 {
+			start += "\nEarlier, newest last. These are only hints. What was normal before can be fraud now, so check " +
+				"the current data, and check that a person's reason really fits it:\n- " + strings.Join(c.Past, "\n- ")
+		}
+		return start + "\n" + window + "\nInvestigate only this account. Load the skill that fits, then submit a report " +
+			"with this account as the subject. Being busy is not a verdict. " + end
 	}
 	if c.Scan.Scenario == sweepScan.Scenario {
 		names := make([]string, len(Scans))
@@ -87,13 +98,17 @@ var policy = harness.Policy{
 	"load_skill": harness.Allow, "describe_table": harness.Allow, "run_sql": harness.Allow, "run_rule": harness.Allow,
 	"past_findings": harness.Allow, "submit_report": harness.Allow, "note": harness.Allow, "finish_step": harness.Allow,
 	"crypto_price": harness.Allow, "exchange_rate": harness.Allow,
-	"request_hold": harness.Ask,
+	"check_later": harness.Allow, "request_hold": harness.Ask,
 }
 
 // Investigate does one job and returns its checked report.
 func (inv Investigator) Investigate(ctx context.Context, c Case) (*Report, error) {
 	var report *Report
-	agent, err := inv.agent(func(r Report) { report = &r })
+	var extra []harness.Tool
+	if c.Later != nil {
+		extra = append(extra, laterTool(c.Later))
+	}
+	agent, err := inv.agent(func(r Report) { report = &r }, extra...)
 	if err != nil {
 		return nil, err
 	}

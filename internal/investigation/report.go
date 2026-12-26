@@ -130,7 +130,7 @@ func (m *Memory) Latest(max int) ([]Remembered, error) {
 	return out, err
 }
 
-// Past returns the last five verdicts for one subject. The agent checks every hour,
+// Past returns the last five verdicts for one subject, and what people said about them. The agent checks every hour,
 // so sending them all would cost more tokens each day.
 func (m *Memory) Past(subject string) ([]string, error) {
 	m.mu.Lock()
@@ -144,7 +144,11 @@ func (m *Memory) Past(subject string) ([]string, error) {
 			}
 		}
 	}
-	return out[max(0, len(out)-5):], err
+	if err != nil {
+		return nil, err
+	}
+	said, err := m.said(subject)
+	return append(out[max(0, len(out)-5):], said...), err
 }
 
 // reportTools returns the memory and report tools. done receives a report only
@@ -163,7 +167,7 @@ func reportTools(db tools.DB, mem *Memory, done func(Report)) []harness.Tool {
 	})
 	return []harness.Tool{{
 		Name:        "past_findings",
-		Description: "Earlier verdicts for one account or device. Context only: always check the current data.",
+		Description: "Earlier verdicts for one account or device, and what a person said about them. Context only: always check the current data.",
 		Schema:      harness.Object(map[string]any{"subject": harness.Text("account or device ID")}),
 		Run: func(_ context.Context, in json.RawMessage) (string, error) {
 			var a struct{ Subject string }

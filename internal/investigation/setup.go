@@ -27,6 +27,7 @@ type ToolInfo struct {
 	Permission  string `json:"permission"` // allow, ask or deny
 	ChatOnly    bool   `json:"chatOnly"`   // only when a person continues a session
 	PlanOnly    bool   `json:"planOnly"`   // only in plan mode
+	EventOnly   bool   `json:"eventOnly"`  // only when an event woke the agent
 	Planning    bool   `json:"planning"`   // also before a person approves the plan
 }
 
@@ -66,6 +67,8 @@ func (inv Investigator) Setup() (Setup, error) {
 			PlanOnly: true, Planning: planPolicy[t.Name] == harness.Allow,
 		})
 	}
+	later := laterTool(nil)
+	s.Tools = append(s.Tools, ToolInfo{Name: later.Name, Description: later.Description, Permission: permission(later.Name), EventOnly: true})
 	return s, nil
 }
 

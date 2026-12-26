@@ -54,7 +54,7 @@ func TestThePageShowsTheRealTools(t *testing.T) {
 	}
 	var check, chat []string
 	for _, tool := range body.Agent.Tools {
-		if tool.PlanOnly { // plan_test.go looks at these
+		if tool.PlanOnly || tool.EventOnly { // plan_test.go and events_test.go look at these
 			continue
 		}
 		chat = append(chat, tool.Name)
@@ -99,13 +99,13 @@ func TestTheKeyNeverLeavesTheServer(t *testing.T) {
 	r := testRunner(t, nil)
 	r.Investigator.Model = llm.ChatAPI{Key: "sk-secret", Name: "any/model", URL: "https://bob:sk-pass@llm.example.com/v1?key=sk-query"}
 	r.Sessions = &Sessions{}
-	for _, path := range []string{"/api/setup", "/api/findings", "/api/memory", "/api/sessions", "/api/jobs", "/api/watches", "/api/scans"} {
+	for _, path := range []string{"/api/setup", "/api/findings", "/api/memory", "/api/sessions", "/api/jobs", "/api/watches", "/api/scans", "/api/feedback"} {
 		w := get(t, r, path, true)
 		if w.Code != http.StatusOK || strings.Contains(w.Body.String(), "sk-") || strings.Contains(w.Body.String(), "bob") {
 			t.Error(path, w.Code, w.Body)
 		}
 	}
-	for _, path := range []string{"/api/findings", "/api/memory"} { // empty, never null
+	for _, path := range []string{"/api/findings", "/api/memory", "/api/feedback"} { // empty, never null
 		if got := strings.TrimSpace(get(t, r, path, true).Body.String()); got != "[]" {
 			t.Error(path, got)
 		}
@@ -113,7 +113,7 @@ func TestTheKeyNeverLeavesTheServer(t *testing.T) {
 	if body := get(t, r, "/api/setup", true).Body.String(); !strings.Contains(body, `"server":"llm.example.com"`) || !strings.Contains(body, `"model":"any/model"`) {
 		t.Error("the page needs the model and its server")
 	}
-	for _, path := range []string{"/api/setup", "/api/findings", "/api/memory"} {
+	for _, path := range []string{"/api/setup", "/api/findings", "/api/memory", "/api/feedback"} {
 		if get(t, r, path, false).Code != http.StatusForbidden {
 			t.Error(path, "answered another website")
 		}

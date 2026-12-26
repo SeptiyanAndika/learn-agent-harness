@@ -17,7 +17,7 @@ checks every number before you see it.
 
 ## You are here
 
-You are on `proactive-1`: **Proactive agents 1: Wake the agent with events**. See what it adds, before and after, in [docs/proactive-1.md](docs/proactive-1.md).
+You are on `proactive-2`: **Proactive agents 2: Make it smarter**. See what it adds, before and after, in [docs/proactive-2.md](docs/proactive-2.md).
 
 ## Branches — one per section
 
@@ -48,6 +48,7 @@ The next module, [Proactive agents](https://andika.me/learn/proactive-agents), c
 | Branch | Section | Before and after |
 |---|---|---|
 | `proactive-1` | Wake the agent with events | [guide](docs/proactive-1.md) |
+| `proactive-2` | Make it smarter (look again, learn from people) | [guide](docs/proactive-2.md) |
 
 ## Folders
 
@@ -120,6 +121,7 @@ go run ./cmd/risk-monitor scan sweep                # all skills in one run
 go run ./cmd/risk-monitor save-prices               # stores an outside price every minute
 go run ./cmd/risk-monitor auto                      # the app, plus a check every hour, and events
 go run ./cmd/risk-monitor demo                      # sends new payments to the app; start auto first
+go run ./cmd/risk-monitor demo school               # the same, with school fees
 ```
 
 Run the whole agent in a locked container. Build the image again whenever you change

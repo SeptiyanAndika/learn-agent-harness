@@ -12,13 +12,14 @@ import (
 )
 
 const (
-	mule = "A-5001" // a new personal account that suddenly gets many deposits
-	shop = "A-5002" // a shop with normal customers
+	mule   = "A-5001" // a new personal account that suddenly gets many deposits
+	shop   = "A-5002" // a shop with normal customers
+	school = "A-5003" // many parents pay the same fee on the same day
 )
 
 // demo plays your payment system. It saves payments that happen now, and after each
 // one it calls the app. Start the app with "auto" first.
-func demo(ctx context.Context, db *sql.DB) error {
+func demo(ctx context.Context, db *sql.DB, which string) error {
 	// The numbers go into the text, not into $1. Then each insert is one message, and
 	// PGlite can share its only session with the app.
 	exec := func(query string, args ...any) error {
@@ -27,7 +28,8 @@ func demo(ctx context.Context, db *sql.DB) error {
 	}
 	if err := exec(`INSERT INTO accounts VALUES
 		('%s', 'personal', 'D-5001', now() - interval '3 days'),
-		('%s', 'merchant', 'D-5002', '2023-02-10 09:00+00') ON CONFLICT DO NOTHING`, mule, shop); err != nil {
+		('%s', 'merchant', 'D-5002', '2023-02-10 09:00+00'),
+		('%s', 'business', 'D-5003', now() - interval '60 days') ON CONFLICT DO NOTHING`, mule, shop, school); err != nil {
 		return err
 	}
 	pay := func(account string, amount int, from string, minutesAgo int) error {
@@ -36,6 +38,20 @@ func demo(ctx context.Context, db *sql.DB) error {
 			return err
 		}
 		return tell(ctx, account)
+	}
+	if which == "school" {
+		// Every time you run this, a month has passed: the old fees move back 30 days.
+		if err := exec(`UPDATE transactions SET occurred_at = occurred_at - interval '30 days' WHERE acct_id = '%s'`, school); err != nil {
+			return err
+		}
+		for i := range 12 {
+			if err := pay(school, 350, fmt.Sprint("PARENT-", i+1), max(0, 9-i)); err != nil {
+				return err
+			}
+			log.Printf("school fee %d of 12: %s", i+1, school)
+			time.Sleep(time.Second)
+		}
+		return nil
 	}
 	const n = 14
 	for i := range n {
@@ -49,8 +65,14 @@ func demo(ctx context.Context, db *sql.DB) error {
 		log.Printf("deposit %d of %d: %s and %s", i+1, n, mule, shop)
 		time.Sleep(time.Second)
 	}
-	log.Print("done. Open http://localhost:8080/#/sessions and do not click anything")
-	return nil
+	log.Print("open http://localhost:8080/#/sessions and do not click anything. The money leaves in 90 seconds")
+	time.Sleep(90 * time.Second)
+	if err := exec(`INSERT INTO transactions (acct_id, kind, amt, state, counterparty, occurred_at)
+		VALUES ('%s', 'withdrawal', 6700, 'settled', 'B-555', now())`, mule); err != nil {
+		return err
+	}
+	log.Printf("6700 left %s", mule)
+	return tell(ctx, mule)
 }
 
 // tell is what your payment code does after it saves a payment.

@@ -39,6 +39,7 @@ export function Tools({ agent }) {
               {t.permission === 'ask' && !agent.canApprove && <small>Nobody can answer on this page yet, so it is refused here. In the terminal, you can say yes.</small>}</span>
             {t.planOnly && <span className="pill">Only in plan mode</span>}
             {t.planning && !t.planOnly && <span className="pill">Also before you approve a plan</span>}
+            {t.eventOnly && <span className="pill">Only after an event</span>}
             {t.chatOnly && <span className="pill">Only in a chat</span>}
             <span className={'status ' + t.permission}>{MAY[t.permission]}</span>
           </div>

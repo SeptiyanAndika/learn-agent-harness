@@ -32,9 +32,10 @@ type Runner struct {
 	StopWatch    func(id string) bool
 	WakeEvery    time.Duration // Bonus: only for the page
 	MaxPerDay    int
-	Seen         func(account string) bool             // set in auto mode: an account has a new payment
-	RulesFor     func(from, to time.Time) harness.Tool // the saved rules, for another hour
-	EventLimits  *EventLimits                          // only for the page
+	Seen         func(account string) bool                           // set in auto mode: an account has a new payment
+	RulesFor     func(from, to time.Time) harness.Tool               // the saved rules, for another hour
+	Later        func(account string, look investigation.Look) error // plans a second look
+	EventLimits  *EventLimits                                        // only for the page
 
 	mu   sync.Mutex
 	jobs map[string]Job // lost on restart; use a table in production
@@ -200,6 +201,7 @@ func (r *Runner) Routes(mux *http.ServeMux) {
 		writeJSON(w, http.StatusAccepted, map[string]string{"status": "running"})
 	}))
 	mux.HandleFunc("POST /api/events", fromApp(r.event))
+	r.feedbackRoutes(mux)
 	mux.HandleFunc("POST /api/sessions/{id}/ask", fromApp(r.askSession))
 	mux.HandleFunc("POST /api/sessions/{id}/plan", fromApp(r.planSession))
 	mux.HandleFunc("POST /api/sessions/{id}/answers", fromApp(r.answerSession))

@@ -5,12 +5,14 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"risk-monitor/internal/fake"
 	"risk-monitor/internal/harness"
+	"risk-monitor/internal/investigation"
 )
 
 func TestTheEventDoor(t *testing.T) {
@@ -50,6 +52,55 @@ func TestTheEventDoor(t *testing.T) {
 	}
 	if strings.Join(seen, " ") != "A-1 A-2" {
 		t.Error(seen)
+	}
+}
+
+func TestOneSecondLook(t *testing.T) {
+	r := testRunner(t, nil)
+	model := &spy{Script: &fake.Script{Replies: []harness.Reply{
+		fake.Call("check_later", `{"minutes":90,"why":"too long"}`), fake.Call("check_later", `{"minutes":10,"why":"see if the money leaves"}`),
+		fake.ReportWith("14"), fake.Finished, fake.ReportWith("14"), fake.Finished}}}
+	r.Investigator.Model, r.Sessions = model, &Sessions{}
+	var looks []investigation.Look
+	r.Later = func(_ string, l investigation.Look) error { looks = append(looks, l); return nil }
+	if _, err := r.RunEvent(t.Context(), "A-1001"); err != nil {
+		t.Fatal(err)
+	}
+	if len(looks) != 1 || looks[0].Minutes != 10 || !slices.Contains(model.tools, "check_later") {
+		t.Fatal(looks, model.tools)
+	}
+	first := r.Sessions.All()[0]
+	call := func(body string) int {
+		mux := http.NewServeMux()
+		r.Routes(mux)
+		req := httptest.NewRequest("POST", "/api/feedback", strings.NewReader(body))
+		req.Header.Set("X-App", "1")
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, req)
+		return w.Code
+	}
+	for body, want := range map[string]int{
+		`{"session":"` + first.ID + `","subject":"A-1001","useful":false,"reason":"school fees"}`: http.StatusOK,
+		`{"session":"` + first.ID + `","subject":"A-1001"}`:                                       http.StatusBadRequest,
+		`{"session":"` + first.ID + `","subject":"A-9","useful":true}`:                            http.StatusNotFound,
+		`{"session":"gone","subject":"A-1001","useful":true}`:                                     http.StatusNotFound,
+	} {
+		if got := call(body); got != want {
+			t.Error(body, got, want)
+		}
+	}
+	n := len(model.Seen)
+	if _, err := r.RunAgain(t.Context(), "A-1001", looks[0].Why); err != nil {
+		t.Fatal(err)
+	}
+	if slices.Contains(model.tools, "check_later") {
+		t.Fatal("a second look must be the last one")
+	}
+	goal := model.Seen[n][0].Text
+	for _, want := range []string{"see if the money leaves", "suspicious", "false alarm, because: school fees", "only hints"} {
+		if !strings.Contains(goal, want) {
+			t.Errorf("the agent does not read %q in %s", want, goal)
+		}
 	}
 }
 

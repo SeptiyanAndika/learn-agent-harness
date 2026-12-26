@@ -1,7 +1,10 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { api } from './api.js'
 import Timeline from './Timeline.jsx'
 import Talk from './Talk.jsx'
+
+// Loaded only when someone opens a graph, so the page stays small.
+const Graph = lazy(() => import('./Graph.jsx'))
 
 const ago = iso => {
   const s = Math.round((Date.now() - new Date(iso)) / 1000)
@@ -18,6 +21,7 @@ const skillsOf = s => [...new Set((s.steps || [])
 
 export default function Sessions({ sessions, onAsked }) {
   const [pick, setPick] = useState(null)
+  const [view, setView] = useState('steps')
   const [full, setFull] = useState(null)
   const id = (sessions.find(s => s.id === pick) || sessions[0])?.id
 
@@ -34,7 +38,7 @@ export default function Sessions({ sessions, onAsked }) {
   if (sessions.length === 0) return <p className="dim">No runs yet. Press a button above to start one.</p>
   const open = full?.id === id ? full : null
   return (
-    <div className="sessions">
+    <div className={'sessions' + (view === 'graph' ? ' wide' : '')}>
       <ul className="slist" aria-label="Sessions">
         {sessions.map(s => {
           const skills = skillsOf(s)
@@ -52,8 +56,14 @@ export default function Sessions({ sessions, onAsked }) {
         })}
       </ul>
       {!open ? <p className="dim">Loading the session…</p> : <div>
-        <Timeline session={open} />
-        <Talk key={open.id} session={open} onAsked={onAsked} />
+        <div className="views" role="group" aria-label="Show as">
+          <button aria-pressed={view === 'steps'} onClick={() => setView('steps')}>Steps</button>
+          <button aria-pressed={view === 'graph'} onClick={() => setView('graph')}>Graph</button>
+        </div>
+        {view === 'graph'
+          ? <Suspense fallback={<p className="dim">Loading the graph…</p>}><Graph key={open.id} session={open} /></Suspense>
+          : <Timeline session={open} />}
+        <Talk key={open.id} session={open} onAsked={onAsked} onDraw={() => { setPick(open.id); setView('graph') }} />
       </div>}
     </div>
   )

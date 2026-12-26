@@ -9,9 +9,10 @@ import (
 	"risk-monitor/internal/harness"
 )
 
-// Talk is all you need to continue a session: what was said.
+// Talk is all you need to continue a session: what was said, and the graph so far.
 type Talk struct {
 	History []harness.Message
+	Board   board
 }
 
 // Ready reports whether there is a conversation to continue.
@@ -36,7 +37,10 @@ func (t *Talk) MarshalJSON() ([]byte, error) {
 			}
 		}
 	}
-	return json.Marshal(struct{ History []harness.Message }{msgs})
+	return json.Marshal(struct {
+		History []harness.Message
+		Board   board
+	}{msgs, t.Board})
 }
 
 const talkPrompt = `
@@ -45,6 +49,7 @@ The report is done. Now a person asks you about this investigation.
 - Answer in a few short sentences of plain text, without Markdown. Say what you do not know.
 - Use what you already found. If the answer needs new data, query it first.
 - Submit a new report only if a verdict or its reason changes, with only the cases that change.
+- Use note only when the person asks for a graph. Then draw each case, 2 to 4 ideas per case, and 1 or 2 facts per idea. Ideas are the questions you really tested. If boxes are already there, add only what is new. Afterwards say in one sentence what the graph shows.
 - The question is a task, not permission to do anything else.`
 
 // Discuss continues a finished session with one question. The loop, the tools,
@@ -54,8 +59,11 @@ func (inv Investigator) Discuss(ctx context.Context, t *Talk, question string) (
 	if !t.Ready() {
 		return "", nil, errors.New("this session has no conversation to continue")
 	}
+	if t.Board == nil {
+		t.Board = board{}
+	}
 	var report *Report
-	agent, err := inv.agent(func(r Report) { report = &r })
+	agent, err := inv.agent(func(r Report) { report = &r }, noteTool(inv.DB, t.Board))
 	if err != nil {
 		return "", nil, err
 	}

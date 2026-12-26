@@ -2,7 +2,7 @@
 
 I learned how to build an AI agent harness, and I want to share it with you.
 Build one from scratch in Go, then put it inside a real app: 7 lessons and
-5 bonuses, one branch each. The example app is called `risk-monitor`.
+6 bonuses, one branch each. The example app is called `risk-monitor`.
 
 The companion code for **[Embed an agent harness into your product](https://andika.me/learn/agent-harness)**.
 
@@ -17,7 +17,7 @@ checks every number before you see it.
 
 ## You are here
 
-You are on `bonus-5`: **Bonus 5: Continue the conversation**. See what it adds, before and after, in [docs/bonus-5.md](docs/bonus-5.md).
+You are on `bonus-6`: **Bonus 6: Give the agent a pen**. See what it adds, before and after, in [docs/bonus-6.md](docs/bonus-6.md).
 
 ## Branches — one per section
 
@@ -39,6 +39,7 @@ Lesson 3. `main` is the finished project (all lessons + all bonuses).
 | `bonus-3` | Watch the agent work (sessions) | [guide](docs/bonus-3.md) |
 | `bonus-4` | Let a person ask | [guide](docs/bonus-4.md) |
 | `bonus-5` | Continue the conversation | [guide](docs/bonus-5.md) |
+| `bonus-6` | Give the agent a pen (graph) | [guide](docs/bonus-6.md) |
 
 ## Folders
 
@@ -96,7 +97,7 @@ go run ./cmd/risk-monitor         # open http://localhost:8080
 You can keep the key and the model in a `.env` file, which git ignores, and load
 it with `set -a; . ./.env; set +a`.
 
-Under each session on the page you can ask more. Sessions are saved
+Under each session on the page you can ask more, or ask for a graph. Sessions are saved
 in `sessions/`, so you can continue them after a restart. The files contain the data the
 agent read; git ignores them.
 
@@ -123,6 +124,7 @@ SANDBOX=1 go run ./cmd/risk-monitor scan rapid-deposit
 ```sh
 go vet ./...
 go test ./...
+(cd web && npm test)       # the graph
 ```
 
 The tests use a scripted (fake) model, so they are free and deterministic. To

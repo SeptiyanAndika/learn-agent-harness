@@ -12,6 +12,7 @@ function label(step) {
     case 'run_sql': return ['Wrote and ran SQL', input.sql]
     case 'run_cli': return ['Ran a command', input.command]
     case 'past_findings': return ['Checked memory', input.subject]
+    case 'note': return [step.isError ? 'Note: sent back' : `Noted a${input.kind === 'idea' ? 'n' : ''} ${input.kind}`, input.text]
     case 'request_hold': return ['Asked to hold an account', input.account]
     case 'submit_report': return [step.isError ? 'Review: sent back' : 'Review: accepted', '']
     default: return [step.tool, step.input]

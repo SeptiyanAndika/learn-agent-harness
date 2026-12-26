@@ -89,7 +89,7 @@ func (inv Investigator) Investigate(ctx context.Context, c Case) (*Report, error
 }
 
 // agent puts the harness together: the model, the tools and the rules.
-func (inv Investigator) agent(done func(Report)) (*harness.Agent, error) {
+func (inv Investigator) agent(done func(Report), extra ...harness.Tool) (*harness.Agent, error) {
 	skill, err := tools.SkillTool(inv.Skills)
 	if err != nil {
 		return nil, err
@@ -108,6 +108,7 @@ func (inv Investigator) agent(done func(Report)) (*harness.Agent, error) {
 	}
 	kit := append(tools.DBTools(inv.DB), inv.Rules, skill, hold)
 	kit = append(kit, reportTools(inv.DB, inv.Memory, done)...)
+	kit = append(kit, extra...)
 	for _, h := range tools.HTTPTools {
 		kit = append(kit, h.Tool())
 	}
@@ -118,7 +119,7 @@ func (inv Investigator) agent(done func(Report)) (*harness.Agent, error) {
 		Model: inv.Model, System: investigatorPrompt, Tools: kit, MaxTurns: 30, Log: inv.Log,
 		Allow: harness.Policy{
 			"load_skill": harness.Allow, "describe_table": harness.Allow, "run_sql": harness.Allow, "run_rule": harness.Allow,
-			"past_findings": harness.Allow, "submit_report": harness.Allow,
+			"past_findings": harness.Allow, "submit_report": harness.Allow, "note": harness.Allow,
 			"crypto_price": harness.Allow, "exchange_rate": harness.Allow,
 			"request_hold": harness.Ask,
 		}.Check(inv.Approve),

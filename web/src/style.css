@@ -61,6 +61,22 @@ code { font-size: 13px; overflow-wrap: anywhere; }
 .watches button { background: #fff; color: #1b2430; border: 1px solid #c6ccd4; font-weight: 500; }
 .watches button:hover { border-color: #1b2430; }
 
+.views { display: inline-flex; flex-wrap: wrap; margin-right: 12px; background: #e6e9ee; border-radius: 9px; padding: 3px; margin-bottom: 12px; }
+.views button { margin: 0; padding: 5px 14px; font-size: 14px; background: none; color: #38414d; }
+.views button[aria-pressed=true] { background: #fff; color: #1b2430; box-shadow: 0 1px 2px #0002; }
+.sessions.wide { --w: min(1280px, 100vw - 48px); width: var(--w); margin-left: calc((100% - var(--w)) / 2); }
+.graph { height: max(460px, 68vh); background: #fafbfc; border: 1px solid #dde1e7; border-radius: 12px; overflow: hidden; }
+.gbox { width: 206px; box-sizing: border-box; background: #fff; border: 1px solid #dde1e7; border-left: 4px solid var(--c); border-radius: 9px; padding: 7px 11px 8px; text-align: left; }
+.gbox b { display: block; font-size: 11px; color: var(--c); }
+.gbox p { margin: 1px 0 0; font-size: 13px; line-height: 1.35; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.gbox.open { border-style: dashed; border-left-style: solid; }
+.graph .react-flow__controls-button { margin: 0; padding: 4px; border-radius: 0; background: #fff; color: #1b2430; }
+.gbox .react-flow__handle { opacity: 0; }
+.selected .gbox { box-shadow: 0 0 0 2px var(--c); }
+.gdetail { margin-top: 10px; background: #fff; border: 1px solid #dde1e7; border-radius: 10px; padding: 10px 14px; font-size: 14px; }
+.gdetail p { margin: 2px 0 0; } .gdetail code { display: block; margin-top: 6px; }
+@media (prefers-reduced-motion: reduce) { .react-flow__edge.animated path { animation: none; } }
+
 .talk { margin-top: 18px; background: #fff; border: 1px solid #dde1e7; border-radius: 12px; padding: 14px 16px 16px; }
 .talk h3 { margin: 0; font-size: 15px; }
 .talk .line { margin-top: 10px; padding: 8px 12px; border-radius: 10px; background: #f0f2f5; }
@@ -69,7 +85,7 @@ code { font-size: 13px; overflow-wrap: anywhere; }
 .talk .line p { margin: 1px 0 0; font-size: 14.5px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .talk form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .talk input { flex: 1 1 220px; min-width: 0; padding: 8px 11px; border: 1px solid #c6ccd4; border-radius: 8px; font: inherit; }
-.talk button { margin: 0; }
+.talk button { margin: 0; } .talk .plain { background: #fff; color: #1b2430; border: 1px solid #c6ccd4; }
 .sessions { align-items: start; }
 .slist { max-height: 80vh; overflow-y: auto; }
 @media (max-width: 620px) { .slist { max-height: 260px; } }

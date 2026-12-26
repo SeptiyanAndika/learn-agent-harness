@@ -17,7 +17,7 @@ checks every number before you see it.
 
 ## You are here
 
-You are on `lesson-7`: **Lesson 7: Let it run by itself**. See what it adds, before and after, in [docs/lesson-7.md](docs/lesson-7.md).
+You are on `bonus-1`: **Bonus 1: Give the agent a command line**. See what it adds, before and after, in [docs/bonus-1.md](docs/bonus-1.md).
 
 ## Branches — one per section
 
@@ -34,7 +34,7 @@ Lesson 3. `main` is the finished project (all lessons + all bonuses).
 | `lesson-5` | Connect the harness to the outside | [guide](docs/lesson-5.md) |
 | `lesson-6` | Embed it in the app | [guide](docs/lesson-6.md) |
 | `lesson-7` | Let it run by itself | [guide](docs/lesson-7.md) |
-| `bonus-1` | Give the agent a command line (sandboxed) | on that branch |
+| `bonus-1` | Give the agent a command line (sandboxed) | [guide](docs/bonus-1.md) |
 | `bonus-2` | Lock up the whole agent | on that branch |
 | `bonus-3` | Watch the agent work (sessions) | on that branch |
 | `bonus-4` | Let a person ask | on that branch |
@@ -48,11 +48,13 @@ internal/investigation/  the agent's jobs, its instructions and the checked repo
 internal/harness/        the loop, permissions and memory; knows nothing about this app
 internal/llm/            the model client (OpenRouter)
 internal/tools/          the tools the agent can use
+internal/sandbox/        running commands, or the whole agent, in Docker
 internal/schedule/       the hourly timer and the limits
 internal/api/            the web server and background runs
 internal/fake/           a fake model and database for the tests
 db/                      test database and data
 skills/                  one text file per kind of fraud
+sandbox/                 the image for the command line
 web/                     the React page
 docs/                    before/after guides with screenshots
 ```
@@ -100,6 +102,12 @@ go run ./cmd/risk-monitor ask "Which 3 accounts had the most deposits on 2026-12
 go run ./cmd/risk-monitor scan rapid-deposit        # or rapid-payment, linked-accounts, price-gap
 go run ./cmd/risk-monitor save-prices               # stores an outside price every minute
 go run ./cmd/risk-monitor auto                      # the app, plus a check every hour
+```
+
+The command line needs Docker and its image:
+
+```sh
+docker build -t risk-monitor-sandbox sandbox
 ```
 
 ## Validate

@@ -13,7 +13,9 @@ Report every group you find, including the ones you clear.
 ## Investigate each group
 1. Were the accounts opened close together, or over months and years?
 2. Do they send money to the same destination?
-3. Do they act at the same time?
+3. Do they act at the same time? If this is hard to see in SQL, use run_cli to list the seconds
+   between one payment and the next. Equal gaps can mean a script, but
+   scheduled payments look the same, so never decide on timing alone.
 
 ## Decide
 - suspicious: opened close together and paying out to the same destination.

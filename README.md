@@ -157,6 +157,13 @@ Lesson 3. `main` is the finished project (all lessons + all bonuses).
 | `bonus-7` | Give it a dashboard | [guide](docs/bonus-7.md) |
 | `bonus-8` | Agree on the plan first (plan mode) | [guide](docs/bonus-8.md) |
 
+The next module, [Proactive agents](https://andika.me/learn/proactive-agents), continues from `bonus-8`. Its code is only on these branches, not on `main`:
+
+| Branch | Section | Before and after |
+|---|---|---|
+| `proactive-1` | Wake the agent with events | [guide](https://github.com/SeptiyanAndika/learn-agent-harness/blob/proactive-1/docs/proactive-1.md) |
+| `proactive-2` | Make it smarter (look again, learn from people) | [guide](https://github.com/SeptiyanAndika/learn-agent-harness/blob/proactive-2/docs/proactive-2.md) |
+
 ## Folders
 
 ```

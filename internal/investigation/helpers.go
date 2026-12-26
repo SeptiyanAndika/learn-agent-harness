@@ -47,7 +47,7 @@ var helperPolicy = harness.Policy{
 }
 
 // helper runs the same loop again: another agent, with an empty conversation and
-// fewer tools. It returns the helper's last words.
+// fewer tools. extra is what this one needs: a pen, or the form of the reviewer. It returns the helper's last words.
 func (inv Investigator) helper(ctx context.Context, name, prompt, task string, extra ...harness.Tool) (string, error) {
 	skill, err := tools.SkillTool(inv.Skills)
 	if err != nil {

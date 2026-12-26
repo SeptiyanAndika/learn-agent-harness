@@ -26,7 +26,8 @@ type Finding struct {
 	Verdict  string     `json:"verdict"`
 	Reason   string     `json:"reason"`
 	Evidence []Evidence `json:"evidence"`
-	By       string     `json:"by,omitempty"` // the helper that wrote it; only your code sets this
+	By       string     `json:"by,omitempty"`     // the helper that wrote it; only your code sets this
+	Review   *Review    `json:"review,omitempty"` // only your code writes this
 }
 
 type Report struct {
@@ -169,8 +170,8 @@ func findingsSchema() map[string]any {
 }
 
 // reportTools returns the memory and report tools. done receives a report only
-// after its numbers have been checked. The cases that helpers wrote are already in d.
-func reportTools(db tools.DB, mem *Memory, d *draft, done func(Report)) []harness.Tool {
+// after its numbers have been checked and review has seen it. The cases that helpers wrote are already in d.
+func reportTools(db tools.DB, mem *Memory, d *draft, review func(context.Context, *Report) error, done func(Report)) []harness.Tool {
 	return []harness.Tool{{
 		Name:        "past_findings",
 		Description: "Earlier verdicts for one account or device, and what a person said about them. Context only: always check the current data.",
@@ -206,6 +207,12 @@ func reportTools(db tools.DB, mem *Memory, d *draft, done func(Report)) []harnes
 			d.keep(r.Findings)
 			var err error
 			if r.Findings, err = d.complete(r.Findings); err != nil {
+				return "", err
+			}
+			for i := range r.Findings {
+				r.Findings[i].Review = nil // the model cannot write its own review
+			}
+			if err := review(ctx, &r); err != nil {
 				return "", err
 			}
 			if err := mem.Save(r); err != nil {

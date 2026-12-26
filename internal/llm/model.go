@@ -23,6 +23,16 @@ const openRouterURL = "https://openrouter.ai/api/v1"
 // "chat completions" format. This is the only file that knows that format.
 type ChatAPI struct{ Key, Name, URL string }
 
+// Reviewer is the model that checks the first one. Set REVIEW_MODEL to use another
+// model, which makes other mistakes.
+func Reviewer() harness.Model {
+	c := New().(ChatAPI)
+	if name := os.Getenv("REVIEW_MODEL"); name != "" {
+		c.Name = name
+	}
+	return c
+}
+
 // New reads the model from the environment, so changing it needs no code.
 func New() harness.Model {
 	c := ChatAPI{Key: os.Getenv("OPENROUTER_API_KEY"), Name: os.Getenv("MODEL"), URL: os.Getenv("MODEL_URL")}

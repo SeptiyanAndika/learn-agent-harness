@@ -20,6 +20,7 @@ export function label(step) {
     case 'ask_person': return [step.isError ? 'Questions: sent back' : 'Asked you', Array.isArray(input.questions) ? input.questions.map(q => q?.text).join(' · ') : '']
     case 'submit_plan': return ['Wrote a plan', Array.isArray(input.steps) ? input.steps.join(' · ') : '']
     case 'finish_step': return [step.isError ? 'Step: sent back' : `${input.status === 'skipped' ? 'Skipped' : 'Finished'} step ${input.step}`, input.why]
+    case 'submit_review': return [step.isError ? 'Its answer: sent back' : input.agree ? 'It agrees' : 'It does not agree', input.reason]
     case 'submit_report': return [step.isError ? 'Report: sent back' : 'Report: accepted', '']
     default: return [step.tool, step.input]
   }

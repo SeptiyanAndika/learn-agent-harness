@@ -6,6 +6,7 @@ export function Llm({ agent }) {
       <div className="card">
         <dl>
           <dt>Model</dt><dd>{agent.model || 'unknown'}</dd>
+          <dt>Reviewer</dt><dd>{agent.reviewer ? `${agent.reviewer}. It checks every suspicious finding.` : 'Off'}</dd>
           <dt>Server</dt><dd>{agent.server || 'unknown'}</dd>
           <dt>API key</dt><dd>Set in .env. It never leaves the server.</dd>
           <dt>Longest run</dt><dd>{agent.maxTurns} turns</dd>

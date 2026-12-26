@@ -23,11 +23,12 @@ import (
 
 func newInvestigator(db *sql.DB) investigation.Investigator {
 	return investigation.Investigator{
-		Model:  llm.New(),
-		DB:     tools.Postgres{DB: db},
-		Rules:  tools.RuleTool(alerts.App{DB: db}),
-		Memory: &investigation.Memory{Path: "memory.json"},
-		Skills: "skills",
+		Model:    llm.New(),
+		Reviewer: llm.Reviewer(),
+		DB:       tools.Postgres{DB: db},
+		Rules:    tools.RuleTool(alerts.App{DB: db}),
+		Memory:   &investigation.Memory{Path: "memory.json"},
+		Skills:   "skills",
 		Hold: func(account, reason string) error {
 			log.Printf("HOLD REQUESTED %s: %s", account, reason) // call your own system here
 			return nil
@@ -141,12 +142,18 @@ func main() {
 		out.SetIndent("", "  ")
 		out.Encode(report)
 	case "demo": // sends new payments, so an event can wake the agent
+		if rest == "review" {
+			if err := demoReview(context.Background(), newInvestigator(db)); err != nil {
+				log.Fatal(err)
+			}
+			return
+		}
 		if err := demo(context.Background(), db, rest); err != nil {
 			log.Fatal(err)
 		}
 	case "save-prices":
 		log.Fatal(tools.SavePrices(context.Background(), db))
 	default:
-		log.Fatal("usage: go run ./cmd/risk-monitor [auto | scan SCENARIO | ask INSTRUCTION | save-prices | demo [school | many]]")
+		log.Fatal("usage: go run ./cmd/risk-monitor [auto | scan SCENARIO | ask INSTRUCTION | save-prices | demo [school | many | review]]")
 	}
 }

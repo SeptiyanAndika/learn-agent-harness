@@ -12,6 +12,7 @@ import (
 type Setup struct {
 	Model      string        `json:"model"`
 	Server     string        `json:"server"`
+	Reviewer   string        `json:"reviewer"` // its model; empty when there is no reviewer
 	Prompt     string        `json:"prompt"`
 	ChatPrompt string        `json:"chatPrompt"` // added when a person continues a session
 	MaxTurns   int           `json:"maxTurns"`
@@ -54,6 +55,12 @@ func (inv Investigator) Setup() (Setup, error) {
 	// Optional, so a Model still needs only one method.
 	if m, ok := inv.Model.(interface{ Info() (model, server string) }); ok {
 		s.Model, s.Server = m.Info()
+	}
+	if inv.Reviewer != nil {
+		s.Reviewer = "unknown"
+		if m, ok := inv.Reviewer.(interface{ Info() (model, server string) }); ok {
+			s.Reviewer, _ = m.Info()
+		}
 	}
 	for _, t := range chat.Tools {
 		s.Tools = append(s.Tools, ToolInfo{

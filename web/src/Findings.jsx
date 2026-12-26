@@ -7,6 +7,7 @@ export default function Findings({ findings }) {
       <b>{f.subject}: {f.verdict.replace('_', ' ')}</b>
       <div>{f.reason}</div>
       {f.by && <small className="by">Written by {f.by}, accepted by the main agent</small>}
+      {f.review && <div className={'reviewed ' + (f.review.agree ? 'yes' : 'no')}><b>{f.review.agree ? 'A reviewer agrees:' : 'A reviewer does not agree:'}</b> {f.review.reason}</div>}
       <details>
         <summary>Checked numbers ({f.evidence.length})</summary>
         {f.evidence.map((e, i) => (

@@ -171,6 +171,13 @@ After that, [Sub-agents](https://andika.me/learn/sub-agents) continues from `pro
 | `helpers-1` | Ask helpers (they answer, or write the report together) | [guide](https://github.com/SeptiyanAndika/learn-agent-harness/blob/helpers-1/docs/helpers-1.md) |
 | `helpers-2` | Ask a reviewer | [guide](https://github.com/SeptiyanAndika/learn-agent-harness/blob/helpers-2/docs/helpers-2.md) |
 
+Then [Guardrails against prompt injection](https://andika.me/learn/guardrails) continues from `helpers-2`, also only on its own branches:
+
+| Branch | Section | Before and after |
+|---|---|---|
+| `guard-1` | Attack your own agent | [guide](https://github.com/SeptiyanAndika/learn-agent-harness/blob/guard-1/docs/guard-1.md) |
+| `guard-2` | Add guardrails | [guide](https://github.com/SeptiyanAndika/learn-agent-harness/blob/guard-2/docs/guard-2.md) |
+
 ## Folders
 
 ```

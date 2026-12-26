@@ -39,7 +39,11 @@ func main() {
 	}
 	switch command {
 	case "app":
-		log.Fatal(api.Serve(api.Routes(alerts.App{DB: db})))
+		app := alerts.App{DB: db}
+		mux := api.Routes(app)
+		runner := &api.Runner{Investigator: newInvestigator(db)}
+		runner.Routes(mux) // the agent sits next to the app
+		log.Fatal(api.Serve(mux))
 	case "scan":
 		scan, err := investigation.FindScan(rest)
 		if err != nil {

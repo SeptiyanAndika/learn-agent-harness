@@ -17,7 +17,7 @@ checks every number before you see it.
 
 ## You are here
 
-You are on `lesson-5`: **Lesson 5: Connect to the outside**. See what it adds, before and after, in [docs/lesson-5.md](docs/lesson-5.md).
+You are on `lesson-6`: **Lesson 6: Embed it in the app**. See what it adds, before and after, in [docs/lesson-6.md](docs/lesson-6.md).
 
 ## Branches — one per section
 
@@ -32,7 +32,7 @@ Lesson 3. `main` is the finished project (all lessons + all bonuses).
 | `lesson-3` | Skills: teach the harness a job | [guide](docs/lesson-3.md) |
 | `lesson-4` | Control: permissions, memory, checks | [guide](docs/lesson-4.md) |
 | `lesson-5` | Connect the harness to the outside | [guide](docs/lesson-5.md) |
-| `lesson-6` | Embed it in the app | on that branch |
+| `lesson-6` | Embed it in the app | [guide](docs/lesson-6.md) |
 | `lesson-7` | Let it run by itself | on that branch |
 | `bonus-1` | Give the agent a command line (sandboxed) | on that branch |
 | `bonus-2` | Lock up the whole agent | on that branch |
@@ -49,6 +49,7 @@ internal/harness/        the loop, permissions and memory; knows nothing about t
 internal/llm/            the model client (OpenRouter)
 internal/tools/          the tools the agent can use
 internal/api/            the web server and background runs
+internal/fake/           a fake model and database for the tests
 db/                      test database and data
 skills/                  one text file per kind of fraud
 web/                     the React page
@@ -106,7 +107,9 @@ go vet ./...
 go test ./...
 ```
 
-This branch has no test files yet; they start in Lesson 6.
+The tests use a scripted (fake) model, so they are free and deterministic. To
+measure judgement quality, run each scenario several times with a real model and
+count the correct verdicts (see Lesson 7, "Measure it").
 
 > The test data is made up. Before pointing this at real data, mask names and
 > card numbers — the rows are sent to the model.

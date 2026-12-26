@@ -3,11 +3,18 @@ import { api } from './api.js'
 import AlertCard from './AlertCard.jsx'
 
 export default function App() {
-  const [alerts, setAlerts] = useState(null)
+  const [scans, setScans] = useState([])
+  const [jobs, setJobs] = useState({})
   const [error, setError] = useState('')
 
+  // Keep the old results if one of these calls fails. The next one may work.
+  const loadJobs = () => api('GET', '/jobs').then(setJobs, () => {})
+
   useEffect(() => {
-    api('GET', '/alerts').then(setAlerts, err => setError(err.message))
+    api('GET', '/scans').then(setScans, err => setError(err.message))
+    loadJobs()
+    const timer = setInterval(loadJobs, 2000)
+    return () => clearInterval(timer)
   }, [])
 
   return (
@@ -15,9 +22,9 @@ export default function App() {
       <h1>Risk monitor</h1>
       <p className="dim">December 1, 2026, 10:00 to 11:00 UTC</p>
       {error && <p role="alert">Error: {error}</p>}
-      {!alerts && !error && <p>Loading alerts...</p>}
-      {alerts?.length === 0 && <p>No alerts.</p>}
-      {alerts?.map(alert => <AlertCard key={alert.scenario} alert={alert} />)}
+      {scans.map(scan => (
+        <AlertCard key={scan.scenario} scan={scan} job={jobs[scan.scenario]} onStart={loadJobs} />
+      ))}
     </main>
   )
 }

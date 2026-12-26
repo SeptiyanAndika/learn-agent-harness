@@ -60,3 +60,16 @@ code { font-size: 13px; overflow-wrap: anywhere; }
 
 .watches button { background: #fff; color: #1b2430; border: 1px solid #c6ccd4; font-weight: 500; }
 .watches button:hover { border-color: #1b2430; }
+
+.talk { margin-top: 18px; background: #fff; border: 1px solid #dde1e7; border-radius: 12px; padding: 14px 16px 16px; }
+.talk h3 { margin: 0; font-size: 15px; }
+.talk .line { margin-top: 10px; padding: 8px 12px; border-radius: 10px; background: #f0f2f5; }
+.talk .line.ask { background: #e6edfb; margin-left: 15%; }
+.talk .line b { font-size: 12px; color: #5b6675; }
+.talk .line p { margin: 1px 0 0; font-size: 14.5px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.talk form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.talk input { flex: 1 1 220px; min-width: 0; padding: 8px 11px; border: 1px solid #c6ccd4; border-radius: 8px; font: inherit; }
+.talk button { margin: 0; }
+.sessions { align-items: start; }
+.slist { max-height: 80vh; overflow-y: auto; }
+@media (max-width: 620px) { .slist { max-height: 260px; } }

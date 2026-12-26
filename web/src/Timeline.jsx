@@ -18,6 +18,8 @@ function label(step) {
   }
 }
 
+const SAID = { ask: 'You asked', answer: 'The agent answered', error: 'No answer' }
+
 export default function Timeline({ session }) {
   return (
     <div className="timeline">
@@ -25,6 +27,9 @@ export default function Timeline({ session }) {
         {session.steps.map((step, i) => {
           if (step.kind === 'think') {
             return <li key={i} className="think"><b>Thinking</b><p>{step.text}</p></li>
+          }
+          if (SAID[step.kind]) {
+            return <li key={i} className="think"><b>{SAID[step.kind]}</b><p>{step.text}</p></li>
           }
           const [what, detail] = label(step)
           const bad = step.isError && step.tool !== 'submit_report'
@@ -44,7 +49,7 @@ export default function Timeline({ session }) {
         })}
         {session.status === 'running' && <li className="running"><b>Working…</b></li>}
       </ol>
-      {session.status !== 'running' && (
+      {(session.status !== 'running' || session.verdicts) && (
         <div className="verdict">
           <h3>Verdict</h3>
           <Findings findings={session.verdicts} />

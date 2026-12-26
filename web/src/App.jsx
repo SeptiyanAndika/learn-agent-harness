@@ -47,7 +47,7 @@ export default function App() {
         <AlertCard key={scan.scenario} scan={scan} job={jobs[scan.scenario]} onStart={refresh} />
       ))}
       <h2 className="group">Sessions</h2>
-      <Sessions sessions={sessions} />
+      <Sessions sessions={sessions} onAsked={refresh} />
     </main>
   )
 }

@@ -2,7 +2,7 @@
 
 I learned how to build an AI agent harness, and I want to share it with you.
 Build one from scratch in Go, then put it inside a real app: 7 lessons and
-4 bonuses, one branch each. The example app is called `risk-monitor`.
+5 bonuses, one branch each. The example app is called `risk-monitor`.
 
 The companion code for **[Embed an agent harness into your product](https://andika.me/learn/agent-harness)**.
 
@@ -17,7 +17,7 @@ checks every number before you see it.
 
 ## You are here
 
-You are on `bonus-4`: **Bonus 4: Let a person ask**. See what it adds, before and after, in [docs/bonus-4.md](docs/bonus-4.md).
+You are on `bonus-5`: **Bonus 5: Continue the conversation**. See what it adds, before and after, in [docs/bonus-5.md](docs/bonus-5.md).
 
 ## Branches — one per section
 
@@ -38,6 +38,7 @@ Lesson 3. `main` is the finished project (all lessons + all bonuses).
 | `bonus-2` | Lock up the whole agent | [guide](docs/bonus-2.md) |
 | `bonus-3` | Watch the agent work (sessions) | [guide](docs/bonus-3.md) |
 | `bonus-4` | Let a person ask | [guide](docs/bonus-4.md) |
+| `bonus-5` | Continue the conversation | [guide](docs/bonus-5.md) |
 
 ## Folders
 
@@ -66,7 +67,7 @@ Run every command from the top folder.
 - Go 1.24+
 - Node.js 22.12+ (PostgreSQL runs in Node via PGlite — no server to install)
 - An [OpenRouter](https://openrouter.ai) API key, from Lesson 2 on
-- Docker, only for the bonuses
+- Docker, only for Bonus 1 and 2
 
 ## Dependency note
 
@@ -95,7 +96,11 @@ go run ./cmd/risk-monitor         # open http://localhost:8080
 You can keep the key and the model in a `.env` file, which git ignores, and load
 it with `set -a; . ./.env; set +a`.
 
-Talk to the agent:
+Under each session on the page you can ask more. Sessions are saved
+in `sessions/`, so you can continue them after a restart. The files contain the data the
+agent read; git ignores them.
+
+Talk to the agent from the terminal:
 
 ```sh
 go run ./cmd/risk-monitor ask "Which 3 accounts had the most deposits on 2026-12-01?"

@@ -17,7 +17,7 @@ checks every number before you see it.
 
 ## You are here
 
-You are on `lesson-3`: **Lesson 3: Skills**. See what it adds, before and after, in [docs/lesson-3.md](docs/lesson-3.md).
+You are on `lesson-4`: **Lesson 4: Control**. See what it adds, before and after, in [docs/lesson-4.md](docs/lesson-4.md).
 
 ## Branches — one per section
 
@@ -30,7 +30,7 @@ Lesson 3. `main` is the finished project (all lessons + all bonuses).
 | `lesson-1` | The app you already have (no AI yet) | [guide](docs/lesson-1.md) |
 | `lesson-2` | The loop and the tools | [guide](docs/lesson-2.md) |
 | `lesson-3` | Skills: teach the harness a job | [guide](docs/lesson-3.md) |
-| `lesson-4` | Control: permissions, memory, checks | on that branch |
+| `lesson-4` | Control: permissions, memory, checks | [guide](docs/lesson-4.md) |
 | `lesson-5` | Connect the harness to the outside | on that branch |
 | `lesson-6` | Embed it in the app | on that branch |
 | `lesson-7` | Let it run by itself | on that branch |

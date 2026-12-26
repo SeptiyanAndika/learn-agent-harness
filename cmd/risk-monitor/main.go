@@ -2,7 +2,8 @@ package main
 
 import (
 	"context"
-	"fmt"
+	"database/sql"
+	"encoding/json"
 	"log"
 	"os"
 	"strings"
@@ -15,6 +16,21 @@ import (
 	"risk-monitor/internal/tools"
 )
 
+func newInvestigator(db *sql.DB) investigation.Investigator {
+	return investigation.Investigator{
+		Model:  llm.New(),
+		DB:     tools.Postgres{DB: db},
+		Rules:  tools.RuleTool(alerts.App{DB: db}),
+		Memory: &investigation.Memory{Path: "memory.json"},
+		Skills: "skills",
+		Hold: func(account, reason string) error {
+			log.Printf("HOLD REQUESTED %s: %s", account, reason) // call your own system here
+			return nil
+		},
+		Log: log.Printf,
+	}
+}
+
 func main() {
 	db := openDB()
 	command, rest := "app", ""
@@ -24,44 +40,21 @@ func main() {
 	switch command {
 	case "app":
 		log.Fatal(api.Serve(api.Routes(alerts.App{DB: db})))
-	case "ask": // a free question, to try the loop
-		agent := &harness.Agent{
-			Model:    llm.New(),
-			System:   "You are a data analyst. Inspect tables before you query them.",
-			Tools:    tools.DBTools(tools.Postgres{DB: db}),
-			MaxTurns: 10,
-			Log:      log.Printf,
-		}
-		answer, err := agent.Run(context.Background(), "Tables: transactions, accounts. "+rest)
-		if err != nil {
-			log.Fatal(err)
-		}
-		fmt.Println(answer)
 	case "scan":
 		scan, err := investigation.FindScan(rest)
 		if err != nil {
 			log.Fatal(err)
 		}
-		skill, err := tools.SkillTool("skills")
+		inv := newInvestigator(db)
+		inv.Approve = harness.AskInTerminal
+		report, err := inv.Investigate(context.Background(), investigation.Case{Scan: scan, Tables: investigation.Tables, From: alerts.WindowFrom, To: alerts.WindowTo})
 		if err != nil {
 			log.Fatal(err)
 		}
-		agent := &harness.Agent{
-			Model: llm.New(),
-			System: "You are a fraud investigator. Load the matching skill, inspect the tables, " +
-				"find cases with SQL, then investigate each one. Give a verdict and the numbers behind it.",
-			Tools:    append(tools.DBTools(tools.Postgres{DB: db}), skill, tools.RuleTool(alerts.App{DB: db})),
-			MaxTurns: 25,
-			Log:      log.Printf,
-		}
-		answer, err := agent.Run(context.Background(), "Look for: "+scan.Title+"\nSkill: "+scan.Scenario+
-			"\nTables: local_prices, market_prices, trades, transactions, accounts"+
-			"\nWindow: 2026-12-01 10:00 to 11:00 UTC")
-		if err != nil {
-			log.Fatal(err)
-		}
-		fmt.Println(answer)
+		out := json.NewEncoder(os.Stdout)
+		out.SetIndent("", "  ")
+		out.Encode(report)
 	default:
-		log.Fatal("usage: go run ./cmd/risk-monitor [ask QUESTION | scan SCENARIO]")
+		log.Fatal("usage: go run ./cmd/risk-monitor [scan SCENARIO]")
 	}
 }

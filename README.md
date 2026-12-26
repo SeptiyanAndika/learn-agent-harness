@@ -17,7 +17,7 @@ checks every number before you see it.
 
 ## You are here
 
-You are on `bonus-4`: **Bonus 4: Let a person ask**. See what it adds, before and after, in [docs/bonus-4.md](docs/bonus-4.md).
+This is `main`, the finished project.
 
 ## Branches — one per section
 

@@ -2,7 +2,7 @@
 
 I learned how to build an AI agent harness, and I want to share it with you.
 Build one from scratch in Go, then put it inside a real app: 7 lessons and
-4 bonuses, one branch each. The example app is called `risk-monitor`.
+6 bonuses, one branch each. The example app is called `risk-monitor`.
 
 The companion code for **[Embed an agent harness into your product](https://andika.me/learn/agent-harness)**.
 
@@ -38,6 +38,8 @@ Lesson 3. `main` is the finished project (all lessons + all bonuses).
 | `bonus-2` | Lock up the whole agent | on that branch |
 | `bonus-3` | Watch the agent work (sessions) | on that branch |
 | `bonus-4` | Let a person ask | on that branch |
+| `bonus-5` | Continue the conversation | on that branch |
+| `bonus-6` | Give the agent a pen (graph) | on that branch |
 
 ## Folders
 
@@ -57,7 +59,7 @@ Run every command from the top folder.
 - Go 1.24+
 - Node.js 22.12+ (PostgreSQL runs in Node via PGlite — no server to install)
 - An [OpenRouter](https://openrouter.ai) API key, from Lesson 2 on
-- Docker, only for the bonuses
+- Docker, only for Bonus 1 and 2
 
 ## Dependency note
 

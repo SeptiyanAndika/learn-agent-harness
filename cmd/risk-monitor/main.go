@@ -14,6 +14,7 @@ import (
 	"risk-monitor/internal/harness"
 	"risk-monitor/internal/investigation"
 	"risk-monitor/internal/llm"
+	"risk-monitor/internal/sandbox"
 	"risk-monitor/internal/schedule"
 	"risk-monitor/internal/tools"
 )
@@ -29,11 +30,18 @@ func newInvestigator(db *sql.DB) investigation.Investigator {
 			log.Printf("HOLD REQUESTED %s: %s", account, reason) // call your own system here
 			return nil
 		},
-		Log: log.Printf,
+		Log:     log.Printf,
+		Sandbox: os.Getenv("SANDBOX") != "",
 	}
 }
 
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "inside" { // this copy runs in the container
+		if err := sandbox.RunInside(os.Stdin, os.Stdout); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	db := openDB()
 	command, rest := "app", ""
 	if len(os.Args) > 1 {

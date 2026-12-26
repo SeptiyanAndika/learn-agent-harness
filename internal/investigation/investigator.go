@@ -47,6 +47,7 @@ type Investigator struct {
 	Approve func(string, json.RawMessage) bool
 	Hold    func(account, reason string) error
 	Log     func(string, ...any)
+	Sandbox bool // run the whole agent in a container
 }
 
 func (inv Investigator) Investigate(ctx context.Context, c Case) (*Report, error) {
@@ -67,22 +68,30 @@ func (inv Investigator) Investigate(ctx context.Context, c Case) (*Report, error
 		},
 	}
 	var report *Report
-	kit := append(tools.DBTools(inv.DB), inv.Rules, skill, hold, sandbox.CLITool(inv.DB))
+	kit := append(tools.DBTools(inv.DB), inv.Rules, skill, hold)
 	kit = append(kit, reportTools(inv.DB, inv.Memory, func(r Report) { report = &r })...)
 	for _, h := range tools.HTTPTools {
 		kit = append(kit, h.Tool())
 	}
+	if inv.Sandbox {
+		kit = append(kit, sandbox.CLITool)
+	}
 	agent := &harness.Agent{
 		Model: inv.Model, System: investigatorPrompt, Tools: kit, MaxTurns: 30, Log: inv.Log,
 		Allow: harness.Policy{
-			"load_skill": harness.Allow, "describe_table": harness.Allow, "run_sql": harness.Allow, "run_rule": harness.Allow, "run_cli": harness.Allow,
+			"load_skill": harness.Allow, "describe_table": harness.Allow, "run_sql": harness.Allow, "run_rule": harness.Allow,
 			"past_findings": harness.Allow, "submit_report": harness.Allow,
 			"crypto_price": harness.Allow, "exchange_rate": harness.Allow,
 			"request_hold": harness.Ask,
 		}.Check(inv.Approve),
 		Trim: harness.TrimTo(60_000),
 	}
-	if _, err := agent.Run(ctx, c.goal()); err != nil {
+	if inv.Sandbox {
+		err = sandbox.Run(ctx, agent, inv.DB, c.goal())
+	} else {
+		_, err = agent.Run(ctx, c.goal())
+	}
+	if err != nil {
 		return nil, err
 	}
 	if report == nil {

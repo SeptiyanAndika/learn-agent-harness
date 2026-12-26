@@ -13,7 +13,7 @@ type Message struct {
 	Text      string          // the goal, or what the model wrote
 	Calls     []ToolCall      // tools the model asked for
 	Results   []ToolResult    // what those tools returned
-	Reasoning json.RawMessage // the model's reasoning, sent back unchanged
+	Reasoning json.RawMessage `json:",omitempty"` // the model's reasoning, sent back unchanged
 }
 
 type ToolCall struct {
@@ -33,7 +33,7 @@ type Tool struct {
 	Description string
 	Schema      map[string]any
 	Keep        bool
-	Run         func(context.Context, json.RawMessage) (string, error)
+	Run         func(context.Context, json.RawMessage) (string, error) `json:"-"`
 }
 
 // Reply is what a model returns. Stop is "stop" for a finished answer and
@@ -42,7 +42,7 @@ type Reply struct {
 	Stop      string
 	Text      string
 	Calls     []ToolCall
-	Reasoning json.RawMessage
+	Reasoning json.RawMessage `json:",omitempty"`
 }
 
 // Model is any language model. To change provider, write a type with this method.

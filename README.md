@@ -17,7 +17,7 @@ checks every number before you see it.
 
 ## You are here
 
-You are on `bonus-1`: **Bonus 1: Give the agent a command line**. See what it adds, before and after, in [docs/bonus-1.md](docs/bonus-1.md).
+You are on `bonus-2`: **Bonus 2: Lock up the whole agent**. See what it adds, before and after, in [docs/bonus-2.md](docs/bonus-2.md).
 
 ## Branches — one per section
 
@@ -35,7 +35,7 @@ Lesson 3. `main` is the finished project (all lessons + all bonuses).
 | `lesson-6` | Embed it in the app | [guide](docs/lesson-6.md) |
 | `lesson-7` | Let it run by itself | [guide](docs/lesson-7.md) |
 | `bonus-1` | Give the agent a command line (sandboxed) | [guide](docs/bonus-1.md) |
-| `bonus-2` | Lock up the whole agent | on that branch |
+| `bonus-2` | Lock up the whole agent | [guide](docs/bonus-2.md) |
 | `bonus-3` | Watch the agent work (sessions) | on that branch |
 | `bonus-4` | Let a person ask | on that branch |
 
@@ -54,9 +54,9 @@ internal/api/            the web server and background runs
 internal/fake/           a fake model and database for the tests
 db/                      test database and data
 skills/                  one text file per kind of fraud
-sandbox/                 the image for the command line
 web/                     the React page
 docs/                    before/after guides with screenshots
+Dockerfile               the image for the whole agent
 ```
 
 Run every command from the top folder.
@@ -104,10 +104,12 @@ go run ./cmd/risk-monitor save-prices               # stores an outside price ev
 go run ./cmd/risk-monitor auto                      # the app, plus a check every hour
 ```
 
-The command line needs Docker and its image:
+Run the whole agent in a locked container. Build the image again whenever you change
+the code or the branch: an old image contains the old agent.
 
 ```sh
-docker build -t risk-monitor-sandbox sandbox
+docker build -t risk-monitor-agent .
+SANDBOX=1 go run ./cmd/risk-monitor scan rapid-deposit
 ```
 
 ## Validate

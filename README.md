@@ -17,7 +17,7 @@ checks every number before you see it.
 
 ## You are here
 
-You are on `lesson-1`: **Lesson 1: The app you already have**. See what it adds, before and after, in [docs/lesson-1.md](docs/lesson-1.md).
+You are on `lesson-2`: **Lesson 2: The loop and the tools**. See what it adds, before and after, in [docs/lesson-2.md](docs/lesson-2.md).
 
 ## Branches — one per section
 
@@ -28,7 +28,7 @@ Lesson 3. `main` is the finished project (all lessons + all bonuses).
 | Branch | Section | Before and after |
 |---|---|---|
 | `lesson-1` | The app you already have (no AI yet) | [guide](docs/lesson-1.md) |
-| `lesson-2` | The loop and the tools | on that branch |
+| `lesson-2` | The loop and the tools | [guide](docs/lesson-2.md) |
 | `lesson-3` | Skills: teach the harness a job | on that branch |
 | `lesson-4` | Control: permissions, memory, checks | on that branch |
 | `lesson-5` | Connect the harness to the outside | on that branch |
@@ -44,6 +44,9 @@ Lesson 3. `main` is the finished project (all lessons + all bonuses).
 ```
 cmd/risk-monitor/  starts the program: commands and database connection
 internal/alerts/   the SQL rules, and the check for missed cases
+internal/harness/  the loop, permissions and memory; knows nothing about this app
+internal/llm/      the model client (OpenRouter)
+internal/tools/    the tools the agent can use
 internal/api/      the web server and background runs
 db/                test database and data
 web/               the React page
@@ -76,7 +79,20 @@ node db/db.mjs                    # start PGlite with the test data; leave runni
 (cd web && npm install && npm run build)
 export DATABASE_URL="postgres://app@localhost:5432/postgres?sslmode=disable"
 
+# the agent needs a key; from Lesson 6 on, the app does not start without one
+export OPENROUTER_API_KEY="your key"
+export MODEL="provider/model-name"      # any model that supports tools
+
 go run ./cmd/risk-monitor         # open http://localhost:8080
+```
+
+You can keep the key and the model in a `.env` file, which git ignores, and load
+it with `set -a; . ./.env; set +a`.
+
+Talk to the agent:
+
+```sh
+go run ./cmd/risk-monitor ask "Which 3 accounts had the most deposits on 2026-12-01?"
 ```
 
 ## Validate

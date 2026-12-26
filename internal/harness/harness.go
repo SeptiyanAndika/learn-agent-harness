@@ -1,0 +1,132 @@
+package harness
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+)
+
+// Message is one step of the conversation, in your own format. Only model.go
+// knows how a provider wants it written.
+type Message struct {
+	Role      string          // "user", "assistant" or "tool"
+	Text      string          // the goal, or what the model wrote
+	Calls     []ToolCall      // tools the model asked for
+	Results   []ToolResult    // what those tools returned
+	Reasoning json.RawMessage // the model's reasoning, sent back unchanged
+}
+
+type ToolCall struct {
+	ID, Name string
+	Input    json.RawMessage
+}
+
+type ToolResult struct {
+	ID      string
+	Content string
+	IsError bool
+	Keep    bool // never trimmed from the context (Lesson 4)
+}
+
+type Tool struct {
+	Name        string
+	Description string
+	Schema      map[string]any
+	Keep        bool
+	Run         func(context.Context, json.RawMessage) (string, error)
+}
+
+// Reply is what a model returns. Stop is "stop" for a finished answer and
+// "tool_calls" when it wants tools. Anything else means it was cut off.
+type Reply struct {
+	Stop      string
+	Text      string
+	Calls     []ToolCall
+	Reasoning json.RawMessage
+}
+
+// Model is any language model. To change provider, write a type with this method.
+type Model interface {
+	Call(ctx context.Context, system string, tools []Tool, msgs []Message) (*Reply, error)
+}
+
+type Agent struct {
+	Model    Model
+	System   string
+	Tools    []Tool
+	MaxTurns int
+	Allow    func(tool string, input json.RawMessage) error // Lesson 4
+	Trim     func(msgs []Message)                           // Lesson 4
+	Compact  func(context.Context, []Message) []Message     // Bonus
+	Log      func(format string, args ...any)
+}
+
+// Run is the whole harness: ask, act, observe, repeat.
+func (a *Agent) Run(ctx context.Context, goal string) (string, error) {
+	msgs := []Message{{Role: "user", Text: goal}}
+	for turn := 0; turn < a.MaxTurns; turn++ {
+		if a.Compact != nil { // before Trim, so the summary sees the full results
+			msgs = a.Compact(ctx, msgs)
+		}
+		if a.Trim != nil {
+			a.Trim(msgs)
+		}
+		reply, err := a.Model.Call(ctx, a.System, a.Tools, msgs)
+		if err != nil {
+			return "", err
+		}
+		msgs = append(msgs, Message{Role: "assistant", Text: reply.Text, Calls: reply.Calls, Reasoning: reply.Reasoning})
+
+		switch reply.Stop {
+		case "stop":
+			return reply.Text, nil
+		case "tool_calls":
+			var results []ToolResult
+			for _, call := range reply.Calls {
+				results = append(results, a.Act(ctx, call))
+			}
+			msgs = append(msgs, Message{Role: "tool", Results: results})
+		default: // cut off, filtered and so on: never treat these as an answer
+			return "", fmt.Errorf("model stopped early: %s", reply.Stop)
+		}
+	}
+	return "", fmt.Errorf("no answer after %d turns", a.MaxTurns)
+}
+
+// Act runs one tool. Errors go back to the model so it can correct itself.
+func (a *Agent) Act(ctx context.Context, call ToolCall) ToolResult {
+	a.Log("-> %s %s", call.Name, call.Input)
+	res := ToolResult{ID: call.ID}
+	for _, t := range a.Tools {
+		if t.Name != call.Name {
+			continue
+		}
+		var err error
+		if a.Allow != nil {
+			err = a.Allow(call.Name, call.Input)
+		}
+		if err == nil {
+			res.Content, err = t.Run(ctx, call.Input)
+		}
+		if err != nil {
+			res.Content, res.IsError = err.Error(), true
+		}
+		res.Keep = t.Keep
+		return res
+	}
+	res.Content, res.IsError = "unknown tool: "+call.Name, true
+	return res
+}
+
+// Object builds a JSON Schema where every field is required.
+func Object(props map[string]any) map[string]any {
+	req := []string{}
+	for k := range props {
+		req = append(req, k)
+	}
+	return map[string]any{"type": "object", "properties": props, "required": req}
+}
+
+func Text(desc string) map[string]any {
+	return map[string]any{"type": "string", "description": desc}
+}

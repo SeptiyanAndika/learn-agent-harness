@@ -17,7 +17,7 @@ checks every number before you see it.
 
 ## You are here
 
-You are on `bonus-3`: **Bonus 3: Watch the agent work**. See what it adds, before and after, in [docs/bonus-3.md](docs/bonus-3.md).
+You are on `bonus-4`: **Bonus 4: Let a person ask**. See what it adds, before and after, in [docs/bonus-4.md](docs/bonus-4.md).
 
 ## Branches — one per section
 
@@ -37,7 +37,7 @@ Lesson 3. `main` is the finished project (all lessons + all bonuses).
 | `bonus-1` | Give the agent a command line (sandboxed) | [guide](docs/bonus-1.md) |
 | `bonus-2` | Lock up the whole agent | [guide](docs/bonus-2.md) |
 | `bonus-3` | Watch the agent work (sessions) | [guide](docs/bonus-3.md) |
-| `bonus-4` | Let a person ask | on that branch |
+| `bonus-4` | Let a person ask | [guide](docs/bonus-4.md) |
 
 ## Folders
 

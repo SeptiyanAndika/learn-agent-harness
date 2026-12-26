@@ -2,17 +2,20 @@ import { useEffect, useState } from 'react'
 import { api } from './api.js'
 import AlertCard from './AlertCard.jsx'
 import Sessions from './Sessions.jsx'
+import AskBox from './AskBox.jsx'
 
 export default function App() {
   const [scans, setScans] = useState([])
   const [jobs, setJobs] = useState({})
   const [sessions, setSessions] = useState([])
+  const [watches, setWatches] = useState([])
   const [error, setError] = useState('')
 
   // Keep the old results if one of these calls fails. The next one may work.
   const refresh = () => {
     api('GET', '/jobs').then(setJobs, () => {})
     api('GET', '/sessions').then(setSessions, () => {})
+    api('GET', '/watches').then(setWatches, () => {})
   }
 
   useEffect(() => {
@@ -33,6 +36,7 @@ export default function App() {
       <h1>Risk monitor</h1>
       <p className="dim">December 1, 2026, 10:00 to 11:00 UTC</p>
       {error && <p role="alert">Error: {error}</p>}
+      <AskBox watches={watches} onStart={refresh} />
       <div className="runbar">
         <button className="primary" onClick={sweep}>Run a full sweep</button>
         <button onClick={runEach}>Run each separately</button>

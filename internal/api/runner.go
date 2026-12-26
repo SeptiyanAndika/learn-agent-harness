@@ -2,8 +2,11 @@ package api
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 
@@ -23,10 +26,20 @@ type Job struct {
 // Runner runs scans and remembers the latest one of each.
 type Runner struct {
 	Investigator investigation.Investigator
-	Sessions     *Sessions // Bonus: a record of what each run did
+	Sessions     *Sessions                                           // Bonus: a record of what each run did
+	AddWatch     func(instruction string, every time.Duration) error // Bonus: set in auto mode
+	Watches      func() []WatchView
+	StopWatch    func(id string) bool
 
 	mu   sync.Mutex
 	jobs map[string]Job // lost on restart; use a table in production
+}
+
+// WatchView is what the page shows for one active repeat.
+type WatchView struct {
+	ID          string `json:"id"`
+	Instruction string `json:"instruction"`
+	EveryMin    int    `json:"everyMin"`
 }
 
 var errBusy = errors.New("this agent is already running")
@@ -74,6 +87,38 @@ func (r *Runner) Run(ctx context.Context, scan investigation.Scan) Job {
 	return job
 }
 
+// RunAsk starts a one-off session from a person's instruction. It does not use
+// the per-scenario slots, so many asks can run at once.
+func (r *Runner) RunAsk(ctx context.Context, instruction string) error {
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
+	defer cancel()
+	inv := r.Investigator
+	var sess *Session
+	if r.Sessions != nil {
+		sess = r.Sessions.begin("ask", Shorten(instruction))
+		inv.OnEvent = func(e harness.Event) { r.Sessions.step(sess, e) }
+	}
+	report, err := inv.Investigate(ctx, investigation.Case{
+		Scan: investigation.Scan{Scenario: "ask", Title: Shorten(instruction)}, Ask: instruction,
+		Tables: investigation.Tables, From: alerts.WindowFrom, To: alerts.WindowTo,
+	})
+	if r.Sessions != nil {
+		r.Sessions.finish(sess, report, err)
+	}
+	if err != nil {
+		r.Investigator.Log("ask failed: %v", err)
+	}
+	return err
+}
+
+func Shorten(s string) string {
+	s = strings.TrimSpace(s)
+	if r := []rune(s); len(r) > 48 { // runes, so a letter is never cut in half
+		return string(r[:48]) + "…"
+	}
+	return s
+}
+
 // Routes adds the agent to an existing app: list the scans, start
 // one, and read the latest results.
 func (r *Runner) Routes(mux *http.ServeMux) {
@@ -93,6 +138,45 @@ func (r *Runner) Routes(mux *http.ServeMux) {
 	})
 	mux.HandleFunc("GET /api/sessions", fromApp(func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, http.StatusOK, r.Sessions.All())
+	}))
+	mux.HandleFunc("POST /api/ask", fromApp(func(w http.ResponseWriter, req *http.Request) {
+		var body struct {
+			Instruction string
+			EveryMin    int
+		}
+		if err := json.NewDecoder(io.LimitReader(req.Body, 4096)).Decode(&body); err != nil ||
+			len(strings.TrimSpace(body.Instruction)) < 4 {
+			http.Error(w, "type a short instruction", http.StatusBadRequest)
+			return
+		}
+		if body.EveryMin > 0 { // repeat on a schedule, like Lesson 7 but with your words
+			if r.AddWatch == nil {
+				http.Error(w, "start the server with \"auto\" to repeat a check", http.StatusBadRequest)
+				return
+			}
+			if err := r.AddWatch(body.Instruction, time.Duration(body.EveryMin)*time.Minute); err != nil {
+				http.Error(w, err.Error(), http.StatusBadRequest)
+				return
+			}
+			writeJSON(w, http.StatusAccepted, map[string]string{"status": "watching"})
+			return
+		}
+		go r.RunAsk(context.Background(), body.Instruction)
+		writeJSON(w, http.StatusAccepted, map[string]string{"status": "running"})
+	}))
+	mux.HandleFunc("GET /api/watches", fromApp(func(w http.ResponseWriter, _ *http.Request) {
+		list := []WatchView{}
+		if r.Watches != nil {
+			list = r.Watches()
+		}
+		writeJSON(w, http.StatusOK, list)
+	}))
+	mux.HandleFunc("POST /api/watches/{id}/stop", fromApp(func(w http.ResponseWriter, req *http.Request) {
+		if r.StopWatch == nil || !r.StopWatch(req.PathValue("id")) {
+			http.NotFound(w, req)
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]string{"status": "stopped"})
 	}))
 	mux.HandleFunc("GET /api/jobs", fromApp(func(w http.ResponseWriter, _ *http.Request) {
 		r.mu.Lock()

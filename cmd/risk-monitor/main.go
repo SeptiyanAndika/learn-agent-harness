@@ -68,9 +68,21 @@ func main() {
 				}
 				every = d
 			}
+			runner.AddWatch, runner.Watches, runner.StopWatch = s.AddWatch, s.Watches, s.StopWatch
 			go s.Start(context.Background(), every)
 		}
 		log.Fatal(api.Serve(mux))
+	case "ask": // a person's own instruction, once
+		runner := &api.Runner{Investigator: newInvestigator(db), Sessions: &api.Sessions{}}
+		runner.Investigator.Approve = harness.AskInTerminal
+		if err := runner.RunAsk(context.Background(), rest); err != nil {
+			os.Exit(1) // RunAsk already logged why
+		}
+		for _, sess := range runner.Sessions.All() {
+			out := json.NewEncoder(os.Stdout)
+			out.SetIndent("", "  ")
+			out.Encode(sess.Verdicts)
+		}
 	case "scan":
 		scan, err := investigation.FindScan(rest)
 		if err != nil {
@@ -88,6 +100,6 @@ func main() {
 	case "save-prices":
 		log.Fatal(tools.SavePrices(context.Background(), db))
 	default:
-		log.Fatal("usage: go run ./cmd/risk-monitor [auto | scan SCENARIO | save-prices]")
+		log.Fatal("usage: go run ./cmd/risk-monitor [auto | scan SCENARIO | ask INSTRUCTION | save-prices]")
 	}
 }

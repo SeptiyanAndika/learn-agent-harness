@@ -52,3 +52,10 @@ func TestNoReportIsAnError(t *testing.T) {
 		t.Fatal("expected an error")
 	}
 }
+
+func TestAskBecomesTheGoal(t *testing.T) {
+	goal := Case{Ask: "check A-1001 deposits", Tables: []string{"transactions"}}.goal()
+	if !strings.Contains(goal, "A person asked") || !strings.Contains(goal, "check A-1001 deposits") {
+		t.Fatalf("goal did not use the instruction: %q", goal)
+	}
+}

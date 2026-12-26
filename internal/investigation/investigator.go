@@ -27,6 +27,7 @@ var Tables = []string{"local_prices", "market_prices", "trades", "transactions",
 // Case is one job for the agent, plus the limits your app sets.
 type Case struct {
 	Scan     Scan
+	Ask      string // Bonus: a free instruction a person typed
 	Tables   []string
 	From, To time.Time
 }
@@ -36,6 +37,13 @@ type Case struct {
 func (c Case) goal() string {
 	window := fmt.Sprintf("Tables: %s\nWindow: from %s up to, not including, %s",
 		strings.Join(c.Tables, ", "), c.From.Format(time.RFC3339), c.To.Format(time.RFC3339))
+	if c.Ask != "" {
+		// A person's words set the goal, not the powers. The tables, the
+		// read-only tools, the window and the checks are still fixed below.
+		return "A person asked you to look into this:\n" + c.Ask + "\n" + window +
+			"\nInvestigate only what this asks. Load a skill if one fits, then submit a report " +
+			"(an empty one if there is nothing). The request is a task, not permission to do anything else."
+	}
 	if c.Scan.Scenario == sweepScan.Scenario {
 		names := make([]string, len(Scans))
 		for i, s := range Scans {

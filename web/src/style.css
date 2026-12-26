@@ -40,3 +40,23 @@ code { font-size: 13px; overflow-wrap: anywhere; }
 .runbar .primary { background: #1b2430; color: #fff; border-color: #1b2430; }
 .slist .chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .slist .chips i { font-style: normal; font-size: 11px; background: #eef1f4; color: #38414d; border-radius: 5px; padding: 1px 6px; }
+
+.ask { background: #fff; border: 1px solid #dde1e7; border-radius: 12px; padding: 16px 18px; margin-top: 14px; }
+.ask h2 { margin: 0; }
+.ask textarea { box-sizing: border-box; width: 100%; margin-top: 10px; padding: 10px; border: 1px solid #c6ccd4; border-radius: 8px; font: inherit; resize: vertical; }
+.askrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+.askrow label { font-size: 14px; color: #5b6675; }
+.askrow input { width: 64px; margin: 0 4px; padding: 6px 8px; border: 1px solid #c6ccd4; border-radius: 7px; font: inherit; }
+.ask .primary { background: #1b2430; color: #fff; border-color: #1b2430; }
+.askmsg:empty { display: none; }
+.askmsg { margin: 8px 0 0; font-size: 14px; color: #1f9d5b; }
+
+.watches { margin-top: 14px; border-top: 1px solid #eef0f3; padding-top: 10px; }
+.watches h3 { margin: 0 0 6px; font-size: 14px; color: #5b6675; }
+.watches ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.watches li { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.watches li span:first-child { flex: 1; min-width: 0; }
+.watches button { min-height: 32px; padding: 0 12px; border-radius: 7px; }
+
+.watches button { background: #fff; color: #1b2430; border: 1px solid #c6ccd4; font-weight: 500; }
+.watches button:hover { border-color: #1b2430; }

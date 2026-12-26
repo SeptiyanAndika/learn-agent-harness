@@ -19,6 +19,51 @@ checks every number before you see it.
 
 This is `main`, the finished project.
 
+## See it work
+
+A real run of this code on 2026-12-26, from a fresh `git clone`, with the model
+`deepseek/deepseek-v4.1-flash-1214` and the test data in `db/`.
+
+**1. Start the checks.** Click **Run each separately**. Four agents work at the same
+time, and you can follow each step.
+
+<img src="docs/img/run-1-checking.png" width="640" alt="Four checks are running. The session list shows four agents, and the timeline shows one of them loading its skill and reading the tables">
+
+**2. Read the verdicts.** All four checks finished in about a minute.
+
+| Check | Suspicious | Cleared |
+|---|---|---|
+| Price gap | The price froze from 10:30 and jumped at 10:42 | The 10:10 jump: the outside market moved too |
+| Rapid deposit | A-1001, money passing through a new account | A-2001, a busy shop |
+| Rapid payment | A-1002, testing stolen cards | A-2002, a monthly payroll |
+| Linked accounts | D-77, six accounts that act as one | D-88, probably a family |
+
+<details>
+<summary>Show the full result page</summary>
+
+<img src="docs/img/run-2-verdicts.png" width="640" alt="The four checks with their verdicts. Red marks suspicious cases and green marks cleared ones, each with a reason">
+
+</details>
+
+**3. Check the numbers.** Open **Checked numbers** to see the SQL behind each one. The
+app ran every query again before it accepted the report.
+
+<img src="docs/img/run-3-numbers.png" width="560" alt="A-1001 is suspicious: 14 equal deposits from 14 senders, then 6,700 out. Seven numbers are listed, each with its SQL query">
+
+**4. Ask your own question.** The agent answered this one in under 30 seconds.
+
+<img src="docs/img/run-4-ask.png" width="640" alt="The Ask the agent box with the text: Look into account A-1002 and whether its payments this hour are card testing">
+
+<details>
+<summary>Show every step the agent took, and its answer</summary>
+
+<img src="docs/img/run-5-session.png" width="560" alt="The session timeline from loading the skill to the verdict: A-1002 is suspicious, 27 of 30 payments were declined">
+
+</details>
+
+Your wording and steps will differ, because a model does not answer the same way
+twice. To run it yourself, follow the [quick start](#quick-start).
+
 ## Branches — one per section
 
 History is **cumulative**: each branch contains everything up to and including

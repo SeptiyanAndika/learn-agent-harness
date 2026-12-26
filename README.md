@@ -197,6 +197,12 @@ go run ./cmd/risk-monitor save-prices               # stores an outside price ev
 go run ./cmd/risk-monitor auto                      # the app, plus a check every hour
 ```
 
+**"crypto_price is not reachable right now"?** Some internet providers block crypto sites
+such as Coinbase and Binance, for example in Indonesia. Your code is fine. Try another
+network or a VPN, if that is allowed where you are, or
+[use another source](https://andika.me/learn/agent-harness/outside-price), such as Binance
+or Indodax. The four checks still work, because the test data has its own outside prices.
+
 Run the whole agent in a locked container. Build the image again whenever you change
 the code or the branch: an old image contains the old agent.
 

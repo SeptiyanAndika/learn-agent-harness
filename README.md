@@ -85,6 +85,24 @@ in it.
 
 </details>
 
+**6. Agree on the plan first.** For a bigger question, turn on **Plan first** on the
+**Ask** page. If your request is unclear, the agent asks you first. Then it shows its
+steps, and it can't read any data until you approve.
+
+<details>
+<summary>Show the agent's questions</summary>
+
+<img src="docs/img/bonus-8-questions.png" width="760" alt="The agent asks two questions before it plans. One option is picked, and the other answer is typed: only personal accounts">
+
+</details>
+
+<details>
+<summary>Show the plan</summary>
+
+<img src="docs/img/bonus-8-plan.png" width="760" alt="The plan waits for approval. Each step can be edited or removed, and a person added the last one">
+
+</details>
+
 Your wording and steps will differ, because a model does not answer the same way
 twice. To run it yourself, follow the [quick start](#quick-start).
 

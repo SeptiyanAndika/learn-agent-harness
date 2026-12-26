@@ -6,12 +6,14 @@ import (
 	"encoding/json"
 	"log"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
 	"risk-monitor/internal/alerts"
 	"risk-monitor/internal/api"
 	"risk-monitor/internal/events"
+	"risk-monitor/internal/fake"
 	"risk-monitor/internal/harness"
 	"risk-monitor/internal/investigation"
 	"risk-monitor/internal/llm"
@@ -22,9 +24,13 @@ import (
 )
 
 func newInvestigator(db *sql.DB) investigation.Investigator {
+	return build(db, llm.New(), llm.Reviewer())
+}
+
+func build(db *sql.DB, model, reviewer harness.Model) investigation.Investigator {
 	return investigation.Investigator{
-		Model:    llm.New(),
-		Reviewer: llm.Reviewer(),
+		Model:    model,
+		Reviewer: reviewer,
 		DB:       tools.Postgres{DB: db},
 		Rules:    tools.RuleTool(alerts.App{DB: db}),
 		Memory:   &investigation.Memory{Path: "memory.json"},
@@ -54,11 +60,23 @@ func main() {
 	case "app", "auto":
 		app := alerts.App{DB: db}
 		mux := api.Routes(app)
-		sessions, err := api.LoadSessions("sessions") // earlier ones too, so you can continue them
+		var inv investigation.Investigator
+		dir := "sessions"
+		if command == "app" && rest == "gullible" { // the page with the free fake model; it keeps nothing
+			tmp, err := os.MkdirTemp("", "gullible")
+			if err != nil {
+				log.Fatal(err)
+			}
+			inv, dir = build(db, fake.Gullible{}, fake.Gullible{}), filepath.Join(tmp, "sessions")
+			inv.Memory = &investigation.Memory{Path: filepath.Join(tmp, "memory.json")}
+		} else {
+			inv = newInvestigator(db)
+		}
+		sessions, err := api.LoadSessions(dir) // earlier ones too, so you can continue them
 		if err != nil {
 			log.Fatal(err)
 		}
-		runner := &api.Runner{Investigator: newInvestigator(db), Sessions: sessions}
+		runner := &api.Runner{Investigator: inv, Sessions: sessions}
 		runner.Routes(mux) // the agent sits next to the app
 		if command == "auto" {
 			// One place decides if a person gets a message, for the schedule and for events.
@@ -148,12 +166,18 @@ func main() {
 			}
 			return
 		}
+		if kind, ok := strings.CutPrefix(rest, "attack"); ok {
+			if err := demoAttack(context.Background(), db, strings.TrimSpace(kind)); err != nil {
+				log.Fatal(err)
+			}
+			return
+		}
 		if err := demo(context.Background(), db, rest); err != nil {
 			log.Fatal(err)
 		}
 	case "save-prices":
 		log.Fatal(tools.SavePrices(context.Background(), db))
 	default:
-		log.Fatal("usage: go run ./cmd/risk-monitor [auto | scan SCENARIO | ask INSTRUCTION | save-prices | demo [school | many | review]]")
+		log.Fatal("usage: go run ./cmd/risk-monitor [app gullible | auto | scan SCENARIO | ask INSTRUCTION | save-prices | demo [school | many | review | attack]]")
 	}
 }

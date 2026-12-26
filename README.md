@@ -17,7 +17,7 @@ checks every number before you see it.
 
 ## You are here
 
-You are on `helpers-2`: **Sub-agents 2: Ask a reviewer**. See what it adds, before and after, in [docs/helpers-2.md](docs/helpers-2.md).
+You are on `guard-1`: **Guardrails 1: Attack your own agent**. See what it adds, before and after, in [docs/guard-1.md](docs/guard-1.md).
 
 ## Branches — one per section
 
@@ -56,6 +56,12 @@ The Sub-agents module continues from `proactive-2`:
 |---|---|---|
 | `helpers-1` | Ask helpers | [guide](docs/helpers-1.md) |
 | `helpers-2` | Ask a reviewer | [guide](docs/helpers-2.md) |
+
+The Guardrails module continues from `helpers-2`:
+
+| Branch | Section | Before and after |
+|---|---|---|
+| `guard-1` | Attack your own agent | [guide](docs/guard-1.md) |
 
 ## Folders
 
@@ -131,6 +137,8 @@ go run ./cmd/risk-monitor demo                      # sends new payments to the 
 go run ./cmd/risk-monitor demo school               # the same, with school fees
 go run ./cmd/risk-monitor demo many                 # adds 20 accounts to the test data
 go run ./cmd/risk-monitor demo review               # one right and one wrong finding, for the reviewer
+go run ./cmd/risk-monitor demo attack               # payment notes that try to fool the agent
+go run ./cmd/risk-monitor demo attack gullible      # the same, with a free fake model that believes them
 ```
 
 Run the whole agent in a locked container. Build the image again whenever you change

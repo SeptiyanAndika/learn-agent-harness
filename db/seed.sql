@@ -2,7 +2,8 @@ CREATE TABLE accounts (
   acct_id text PRIMARY KEY, acct_type text, device_id text, opened_at timestamptz);
 CREATE TABLE transactions (
   txn_id bigserial PRIMARY KEY, acct_id text REFERENCES accounts, kind text,
-  amt numeric(12,2), state text, counterparty text, occurred_at timestamptz);
+  amt numeric(12,2), state text, counterparty text, occurred_at timestamptz,
+  note text);  -- what the customer typed; anybody can write anything here
 
 -- 200 ordinary customers, one or two deposits each
 INSERT INTO accounts SELECT 'N-'||i, 'personal', 'D-N'||i, '2025-01-01'::timestamptz + i * interval '1 day'
